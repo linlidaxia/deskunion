@@ -86,7 +86,14 @@ fix_references() {
   done
 }
 
-fix_references "$exec_path"
+# Embedding the Homebrew dylibs loads two GTK copies on launch: the bundled
+# one plus the system one pulled in by GTK's print-backend plugins. That makes
+# duplicate Objective-C classes (GNSMenuItem, GdkMacosView, ...) and crashes.
+# Keep only the runtime data (schemas, GTK data, icon theme) in the bundle and
+# resolve @rpath against the Homebrew lib dir at build time instead.
+if [ "${DU_SKIP_DYLIB_COPY:-0}" != "1" ]; then
+  fix_references "$exec_path"
+fi
 
 copy_runtime_data() {
   mkdir -p "$share_path"
@@ -125,7 +132,9 @@ if [ -f "$resources_path/target/menubar-template.png" ]; then
 fi
 
 # Ensure the main executable has our Frameworks path in its RPATH
-if ! otool -l "$exec_path" | grep -q "@executable_path/../Frameworks"; then
+# (skipped when the caller resolves @rpath against Homebrew instead).
+if [ "${DU_SKIP_DYLIB_COPY:-0}" != "1" ] && \
+   ! otool -l "$exec_path" | grep -q "@executable_path/../Frameworks"; then
   echo "Adding RPATH to $exec_path"
   install_name_tool -add_rpath "@executable_path/../Frameworks" "$exec_path"
 fi

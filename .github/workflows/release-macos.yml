@@ -81,6 +81,11 @@ jobs:
           $pb -c "Add :NSInputMonitoringUsageDescription string 'DeskUnion needs Input Monitoring access to capture keyboard and mouse input and forward it to remote machines on your network.'" "$plist"
           $pb -c "Add :NSAppleEventsUsageDescription string 'DeskUnion uses Apple Events to deliver synthesized keyboard and mouse events to the system.'" "$plist"
 
+          # cargo-bundle 0.11 does not reliably copy the icon into Resources.
+          cp target/icon.icns "$app_bundle/Contents/Resources/Deskunion.icns"
+          cp target/menubar-template.png "$app_bundle/Contents/Resources/menubar-template.png"
+          $pb -c "Add :CFBundleIconFile string Deskunion" "$plist"
+
           scripts/copy-macos-dylib.sh "$app_bundle/Contents/MacOS/deskunion"
 
           mkdir -p dist

@@ -119,7 +119,22 @@ jobs:
           $pb -c "Add :NSInputMonitoringUsageDescription string 'DeskUnion needs Input Monitoring access to capture keyboard and mouse input and forward it to remote machines on your network.'" "$plist"
           $pb -c "Add :NSAppleEventsUsageDescription string 'DeskUnion uses Apple Events to deliver synthesized keyboard and mouse events to the system.'" "$plist"
 
-          scripts/copy-macos-dylib.sh "$app_bundle/Contents/MacOS/deskunion"
+          # cargo-bundle 0.11 does not reliably copy the icon into Resources,
+          # so do it explicitly: Finder/Dock icon + menu-bar template image.
+          cp target/icon.icns "$app_bundle/Contents/Resources/Deskunion.icns"
+          cp target/menubar-template.png "$app_bundle/Contents/Resources/menubar-template.png"
+          $pb -c "Add :CFBundleIconFile string Deskunion" "$plist"
+
+          # Copy GSettings schemas / GTK data / icon theme into the bundle,
+          # but not the dylibs: embedding them loads two GTK copies on launch
+          # (bundled + system one pulled in by GTK print-backend plugins),
+          # causing duplicate ObjC classes and an immediate crash.
+          DU_SKIP_DYLIB_COPY=1 scripts/copy-macos-dylib.sh "$app_bundle/Contents/MacOS/deskunion"
+          rm -rf "$app_bundle/Contents/Frameworks"
+          install_name_tool -delete_rpath "@executable_path/../Frameworks" "$app_bundle/Contents/MacOS/deskunion" || true
+          install_name_tool -add_rpath "$(brew --prefix)/lib" "$app_bundle/Contents/MacOS/deskunion"
+
+          codesign --force --deep --sign - "$app_bundle"
 
           mkdir -p dist
           rm -f dist/deskunion-i18n-macos-x86_64.dmg
