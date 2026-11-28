@@ -70,13 +70,13 @@ fn item(label: &str, icon: &'static str, action: TrayAction) -> Entry {
 fn window_entry(window_visible: bool) -> Entry {
     if window_visible {
         item(
-            "Hide window",
+            crate::i18n::t("Hide window"),
             "view-conceal-symbolic",
             TrayAction::HideWindow,
         )
     } else {
         item(
-            "Show window",
+            crate::i18n::t("Show window"),
             "view-reveal-symbolic",
             TrayAction::ShowWindow,
         )
@@ -85,12 +85,12 @@ fn window_entry(window_visible: bool) -> Entry {
 
 fn client_label(client: &TrayClient) -> String {
     let name = if client.name.trim().is_empty() {
-        "Unnamed computer"
+        crate::i18n::t("Unnamed computer")
     } else {
         client.name.trim()
     };
     if client.connected {
-        format!("{name} · connected")
+        format!("{name} · {}", crate::i18n::t("connected"))
     } else {
         name.to_string()
     }
@@ -103,20 +103,20 @@ pub fn menu_model(info: &TrayInfo, window_visible: bool) -> Vec<Entry> {
         OperationMode::Server => {
             entries.push(if info.running {
                 item(
-                    "Stop sharing",
+                    crate::i18n::t("Stop sharing"),
                     "media-playback-stop-symbolic",
                     TrayAction::SetRunning(false),
                 )
             } else {
                 item(
-                    "Start sharing",
+                    crate::i18n::t("Start sharing"),
                     "media-playback-start-symbolic",
                     TrayAction::SetRunning(true),
                 )
             });
             if !info.clients.is_empty() {
                 entries.push(Entry::Submenu {
-                    label: "Computers".to_string(),
+                    label: crate::i18n::t("Computers").to_string(),
                     icon: "video-display-symbolic",
                     entries: info
                         .clients
@@ -134,20 +134,20 @@ pub fn menu_model(info: &TrayInfo, window_visible: bool) -> Vec<Entry> {
         OperationMode::Client => {
             entries.push(if info.running {
                 item(
-                    "Disconnect",
+                    crate::i18n::t("Disconnect"),
                     "network-offline-symbolic",
                     TrayAction::SetRunning(false),
                 )
             } else {
                 item(
-                    "Connect",
+                    crate::i18n::t("Connect"),
                     "network-wired-symbolic",
                     TrayAction::SetRunning(true),
                 )
             });
             if info.running {
                 entries.push(item(
-                    "Reconnect now",
+                    crate::i18n::t("Reconnect now"),
                     "view-refresh-symbolic",
                     TrayAction::ReconnectNow,
                 ));
@@ -155,7 +155,11 @@ pub fn menu_model(info: &TrayInfo, window_visible: bool) -> Vec<Entry> {
             entries.push(Entry::Separator);
         }
     }
-    entries.push(item("Quit", "application-exit-symbolic", TrayAction::Quit));
+    entries.push(item(
+        crate::i18n::t("Quit"),
+        "application-exit-symbolic",
+        TrayAction::Quit,
+    ));
     entries
 }
 

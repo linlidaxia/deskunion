@@ -11,10 +11,10 @@ impl Page {
 
     pub fn title(self) -> &'static str {
         match self {
-            Page::Connections => "Connections",
-            Page::Audio => "Audio",
-            Page::Logs => "Logs",
-            Page::Settings => "Settings",
+            Page::Connections => crate::i18n::t("Connections"),
+            Page::Audio => crate::i18n::t("Audio"),
+            Page::Logs => crate::i18n::t("Logs"),
+            Page::Settings => crate::i18n::t("Settings"),
         }
     }
 

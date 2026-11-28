@@ -27,8 +27,17 @@ pub enum IncomingDeviceRowInput {
 impl IncomingDeviceRowModel {
     fn subtitle(&self) -> String {
         match self.position {
-            Some(position) => format!("Connected · {position} · {}", self.fingerprint),
-            None => format!("Connected · {}", self.fingerprint),
+            Some(position) => crate::i18n::tf(
+                "Connected · {position} · {fp}",
+                &[
+                    ("{position}", crate::i18n::position_text(&position)),
+                    ("{fp}", self.fingerprint.as_str()),
+                ],
+            ),
+            None => crate::i18n::tf(
+                "Connected · {fp}",
+                &[("{fp}", &self.fingerprint)],
+            ),
         }
     }
 }
@@ -53,7 +62,7 @@ impl FactoryComponent for IncomingDeviceRowModel {
 
             add_suffix = &gtk::Label {
                 set_valign: gtk::Align::Center,
-                set_label: "Connected",
+                set_label: crate::i18n::t("Connected"),
                 add_css_class: "status-pill",
                 add_css_class: "connected",
             },

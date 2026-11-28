@@ -49,10 +49,10 @@ impl SimpleComponent for FingerprintDialogModel {
     view! {
         #[name(root)]
         adw::AlertDialog {
-            set_heading: Some("Add authorized device"),
-            set_body: "Enter the fingerprint shown on the other computer.",
-            add_response: ("cancel", "_Cancel"),
-            add_response: ("confirm", "C_onfirm"),
+            set_heading: Some(crate::i18n::t("Add authorized device")),
+            set_body: crate::i18n::t("Enter the fingerprint shown on the other computer."),
+            add_response: ("cancel", crate::i18n::t("_Cancel")),
+            add_response: ("confirm", crate::i18n::t("C_onfirm")),
             set_response_appearance: ("confirm", adw::ResponseAppearance::Suggested),
             set_default_response: Some("confirm"),
             set_close_response: "cancel",
@@ -66,14 +66,14 @@ impl SimpleComponent for FingerprintDialogModel {
                 adw::PreferencesGroup {
                     #[name(description)]
                     add = &adw::EntryRow {
-                        set_title: "Description",
+                        set_title: crate::i18n::t("Description"),
                         set_activates_default: true,
                         set_enable_undo: true,
                     },
 
                     #[name(fingerprint)]
                     add = &adw::EntryRow {
-                        set_title: "SHA-256 fingerprint",
+                        set_title: crate::i18n::t("SHA-256 fingerprint"),
                         set_activates_default: true,
                         set_enable_undo: true,
                         set_text: model.prefilled_fingerprint.as_deref().unwrap_or(""),
@@ -100,7 +100,7 @@ impl SimpleComponent for FingerprintDialogModel {
                     set_margin_end: 6,
                     add_css_class: "dim-label",
                     add_css_class: "caption",
-                    set_label: "32 hex bytes, such as aa:bb:…",
+                    set_label: crate::i18n::t("32 hex bytes, such as aa:bb:…"),
                     set_visible: true,
                 },
             },

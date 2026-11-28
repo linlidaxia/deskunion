@@ -51,8 +51,11 @@ pub fn ping_label(ping_ms: Option<u32>) -> String {
 
 pub fn ping_description(ping_ms: Option<u32>) -> String {
     match ping_ms {
-        Some(ms) => format!("Round trip to this computer: {ms} ms"),
-        None => "Measuring the round trip to this computer".to_string(),
+        Some(ms) => crate::i18n::tf(
+            "Round trip to this computer: {ms} ms",
+            &[("{ms}", &ms.to_string())],
+        ),
+        None => crate::i18n::t("Measuring the round trip to this computer").to_string(),
     }
 }
 

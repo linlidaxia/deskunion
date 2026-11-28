@@ -6,7 +6,7 @@ mod parked_device_row;
 
 pub use audio_stream_row::{AudioStreamRowInit, AudioStreamRowInput, AudioStreamRowModel};
 pub use client_row::{
-    ClientRowInit, ClientRowInput, ClientRowModel, ClientRowOutput, NO_HOSTNAME_TITLE,
+    ClientRowInit, ClientRowInput, ClientRowModel, ClientRowOutput, no_hostname_title,
 };
 pub use incoming_device_row::{
     IncomingDeviceRowInit, IncomingDeviceRowInput, IncomingDeviceRowModel,

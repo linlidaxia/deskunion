@@ -27,9 +27,12 @@ pub enum AudioStreamRowInput {
 
 impl AudioStreamRowModel {
     fn subtitle(&self) -> String {
-        format!(
-            "{} ms buffered · {} packets lost",
-            self.latency_ms, self.packets_lost
+        crate::i18n::tf(
+            "Buffered {ms} ms · {lost} packets lost",
+            &[
+                ("{ms}", &self.latency_ms.to_string()),
+                ("{lost}", &self.packets_lost.to_string()),
+            ],
         )
     }
 }
@@ -57,9 +60,9 @@ impl FactoryComponent for AudioStreamRowModel {
                 set_max_value: 1.0,
                 set_valign: gtk::Align::Center,
                 set_width_request: 80,
-                update_property: &[gtk::accessible::Property::Label(&format!(
-                    "Incoming audio level from {}",
-                    self.addr
+                update_property: &[gtk::accessible::Property::Label(&crate::i18n::tf(
+                    "Incoming audio level from {addr}",
+                    &[("{addr}", &self.addr)],
                 ))],
                 #[watch]
                 set_value: self.level as f64,

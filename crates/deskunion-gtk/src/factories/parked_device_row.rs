@@ -68,10 +68,13 @@ impl FactoryComponent for ParkedDeviceRowModel {
             },
 
             add_suffix = &gtk::Button {
-                set_label: "Assign",
+                set_label: crate::i18n::t("Assign"),
                 set_valign: gtk::Align::Center,
                 add_css_class: "pill",
-                update_property: &[gtk::accessible::Property::Label(&format!("Assign {} to the selected screen position", self.addr))],
+                update_property: &[gtk::accessible::Property::Label(&crate::i18n::tf(
+                    "Assign {addr} to the selected screen position",
+                    &[("{addr}", &self.addr)],
+                ))],
                 connect_clicked[sender, index] => move |_| {
                     sender.output(ParkedDeviceRowOutput::Assign(index.clone())).unwrap();
                 },
@@ -79,11 +82,19 @@ impl FactoryComponent for ParkedDeviceRowModel {
 
             add_suffix = &gtk::DropDown {
                 set_valign: gtk::Align::Center,
-                set_model: Some(&gtk::StringList::new(&["Left", "Right", "Top", "Bottom"])),
+                set_model: Some(&gtk::StringList::new(&[
+                        crate::i18n::t("Left"),
+                        crate::i18n::t("Right"),
+                        crate::i18n::t("Top"),
+                        crate::i18n::t("Bottom"),
+                    ])),
                 // right is the pairing preference everywhere else
                 set_selected: 1,
-                set_tooltip_text: Some("Screen position for this device"),
-                update_property: &[gtk::accessible::Property::Label(&format!("Screen position for {}", self.addr))],
+                set_tooltip_text: Some(crate::i18n::t("Screen position for this device")),
+                update_property: &[gtk::accessible::Property::Label(&crate::i18n::tf(
+                    "Screen position for {addr}",
+                    &[("{addr}", &self.addr)],
+                ))],
                 connect_selected_notify[sender] => move |dropdown| {
                     sender.input(ParkedDeviceRowInput::SetPosition(
                         position_from_selected(dropdown.selected()),

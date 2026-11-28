@@ -1,6 +1,7 @@
 mod app;
 mod dialogs;
 mod factories;
+mod i18n;
 #[cfg(target_os = "macos")]
 mod macos_privacy;
 #[cfg(target_os = "macos")]
@@ -274,20 +275,20 @@ fn show_shortcuts_dialog(parent: Option<&gtk::Window>) {
         .max_height(10)
         .build();
 
-    let general_group = gtk::ShortcutsGroup::builder().title("General").build();
+    let general_group = gtk::ShortcutsGroup::builder().title(crate::i18n::t("General")).build();
 
     let sc_shortcuts = gtk::ShortcutsShortcut::builder()
-        .title("Keyboard Shortcuts")
+        .title(crate::i18n::t("Keyboard Shortcuts"))
         .accelerator("<Control>question")
         .build();
     let sc_quit = gtk::ShortcutsShortcut::builder()
-        .title("Quit")
+        .title(crate::i18n::t("Quit"))
         .accelerator("<Control>q")
         .build();
 
     // the default release bind; it only differs when config.toml sets one
     let sc_release = gtk::ShortcutsShortcut::builder()
-        .title("Return Control to This Computer")
+        .title(crate::i18n::t("Return Control to This Computer"))
         .accelerator("<Control><Shift><Super><Alt>")
         .build();
 
@@ -295,22 +296,22 @@ fn show_shortcuts_dialog(parent: Option<&gtk::Window>) {
     general_group.append(&sc_release);
     general_group.append(&sc_quit);
 
-    let nav_group = gtk::ShortcutsGroup::builder().title("Navigation").build();
+    let nav_group = gtk::ShortcutsGroup::builder().title(crate::i18n::t("Navigation")).build();
 
     let sc_screens = gtk::ShortcutsShortcut::builder()
-        .title("Connections Page")
+        .title(crate::i18n::t("Connections Page"))
         .accelerator("<Control>1")
         .build();
     let sc_audio = gtk::ShortcutsShortcut::builder()
-        .title("Audio Page")
+        .title(crate::i18n::t("Audio Page"))
         .accelerator("<Control>2")
         .build();
     let sc_logs = gtk::ShortcutsShortcut::builder()
-        .title("Logs Page")
+        .title(crate::i18n::t("Logs Page"))
         .accelerator("<Control>3")
         .build();
     let sc_settings = gtk::ShortcutsShortcut::builder()
-        .title("Settings Page")
+        .title(crate::i18n::t("Settings Page"))
         .accelerator("<Control>4")
         .build();
 
@@ -333,8 +334,8 @@ fn setup_menu(app: &adw::Application) {
     let menu = gio::Menu::new();
 
     let file_menu = gio::Menu::new();
-    file_menu.append(Some("Quit"), Some("app.quit"));
-    menu.append_submenu(Some("_File"), &file_menu);
+    file_menu.append(Some(crate::i18n::t("Quit")), Some("app.quit"));
+    menu.append_submenu(Some(crate::i18n::t("_File")), &file_menu);
 
     app.set_menubar(Some(&menu))
 }

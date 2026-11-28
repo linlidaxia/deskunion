@@ -53,10 +53,12 @@ pub fn setup(app: &adw::Application, window: &adw::ApplicationWindow) {
             msg_send_bool_usize(ns_app, sel(c"setActivationPolicy:"), 1);
 
             let delegate = new_delegate();
+            let open_title = CString::new(crate::i18n::t("Open Deskunion")).unwrap();
+            let quit_title = CString::new(crate::i18n::t("Quit Deskunion")).unwrap();
             let menu = menu(&[
-                menu_item(c"Open Deskunion", c"showDeskunion:"),
+                menu_item(open_title.as_c_str(), c"showDeskunion:"),
                 separator_item(),
-                menu_item(c"Quit Deskunion", c"quitDeskunion:"),
+                menu_item(quit_title.as_c_str(), c"quitDeskunion:"),
             ]);
 
             let status_bar = msg_send_id(class(c"NSStatusBar"), sel(c"systemStatusBar"));
@@ -72,7 +74,7 @@ pub fn setup(app: &adw::Application, window: &adw::ApplicationWindow) {
             let button = msg_send_id(status_item, sel(c"button"));
             assert!(!button.is_null(), "NSStatusItem.button was null");
             set_button_image(button);
-            msg_send_void_id(button, sel(c"setToolTip:"), nsstring(c"Deskunion"));
+            msg_send_void_id(button, sel(c"setToolTip:"), nsstring(c"Deskunion")); // tooltip stays the app name
             msg_send_void_id(status_item, sel(c"setMenu:"), menu);
 
             for item in menu_items(menu) {

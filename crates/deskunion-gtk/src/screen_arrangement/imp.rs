@@ -26,8 +26,11 @@ const BADGE_HEIGHT_SHARE: f32 = 0.17;
 const GAP: f64 = 18.0;
 const CANVAS_PADDING: f64 = 16.0;
 const MIN_DRAG_DISTANCE: f64 = 6.0;
-const KEYBOARD_HELP: &str =
-    "Page Up/Down or Home/End choose a device; arrow keys move it; Escape cancels a drag.";
+fn keyboard_help() -> &'static str {
+    crate::i18n::t(
+        "Page Up/Down or Home/End choose a device; arrow keys move it; Escape cancels a drag.",
+    )
+}
 /// perpendicular offset applied to the 2nd, 3rd, ... screen stacked at
 /// the same border (only possible for *configured*, not *active*,
 /// clients — the protocol allows one active client per border)
@@ -94,9 +97,11 @@ impl ObjectImpl for ScreenArrangement {
         obj.set_vexpand(true);
         obj.set_focusable(true);
         obj.set_tooltip_text(Some(&format!(
-            "Drag a device to choose its screen edge. {KEYBOARD_HELP}"
+            "{} {}",
+            crate::i18n::t("Drag a device to choose its screen edge."),
+            keyboard_help()
         )));
-        obj.update_property(&[gtk::accessible::Property::Label("Device arrangement")]);
+        obj.update_property(&[gtk::accessible::Property::Label(crate::i18n::t("Device arrangement"))]);
         self.update_accessibility();
 
         let keys = gtk::EventControllerKey::new();
@@ -264,7 +269,7 @@ impl WidgetImpl for ScreenArrangement {
                 let is_target = position == target;
                 let label = match (occupied.contains(&position), is_target) {
                     (true, _) => None,
-                    (false, true) => Some("Drop here"),
+                    (false, true) => Some(crate::i18n::t("Drop here")),
                     (false, false) => Some(position_label(position)),
                 };
                 draw_drop_zone(
@@ -287,7 +292,7 @@ impl WidgetImpl for ScreenArrangement {
             &ScreenStyle {
                 number: 1,
                 label: if host_label.is_empty() {
-                    "This device"
+                    crate::i18n::t("This device")
                 } else {
                     &host_label
                 },
@@ -397,7 +402,7 @@ impl WidgetImpl for ScreenArrangement {
                 width,
                 layout.host.y() as f64 + layout.host.height() as f64 + 18.0,
                 &dim,
-                "Add a client to arrange it here",
+                crate::i18n::t("Add a client to arrange it here"),
             );
         }
     }
@@ -407,37 +412,32 @@ fn device_name(item: &ScreenItem) -> String {
     item.hostname
         .as_deref()
         .filter(|s| !s.is_empty())
-        .unwrap_or("Unnamed device")
+        .unwrap_or(crate::i18n::t("Unnamed device"))
         .to_string()
 }
 
 fn connection_status(active: bool, connected: bool) -> &'static str {
     if connected {
-        "Connected"
+        crate::i18n::t("Connected")
     } else if active {
-        "Paired · offline"
+        crate::i18n::t("Paired · offline")
     } else {
-        "Paused"
+        crate::i18n::t("Paused")
     }
 }
 
 fn tile_caption(active: bool, connected: bool) -> &'static str {
     if connected {
-        "Connected"
+        crate::i18n::t("Connected")
     } else if active {
-        "Offline"
+        crate::i18n::t("Offline")
     } else {
-        "Paused"
+        crate::i18n::t("Paused")
     }
 }
 
 fn position_label(position: Position) -> &'static str {
-    match position {
-        Position::Left => "Left",
-        Position::Right => "Right",
-        Position::Top => "Top",
-        Position::Bottom => "Bottom",
-    }
+    crate::i18n::position_text(&position)
 }
 
 fn with_alpha(color: &gdk::RGBA, alpha: f32) -> gdk::RGBA {
@@ -799,7 +799,7 @@ impl ScreenArrangement {
     fn update_accessibility(&self) {
         let host = self.host_label.borrow();
         let host = if host.is_empty() {
-            "This device"
+            crate::i18n::t("This device")
         } else {
             &host
         };
@@ -811,26 +811,34 @@ impl ScreenArrangement {
         };
         let items = self.items.borrow();
         let mut text = if items.is_empty() {
-            format!("{host}. No devices to arrange.")
+            crate::i18n::tf("{host}. No devices to arrange.", &[("{host}", &host)])
         } else {
             let devices: Vec<String> = items
                 .iter()
                 .map(|item| {
-                    format!(
-                        "screen {}, {}, {}, on the {} edge",
-                        screen_number(
-                            items
-                                .iter()
-                                .position(|candidate| candidate.handle == item.handle)
-                                .unwrap_or(0)
-                        ),
-                        device_name(item),
-                        connection_status(item.active, item.connected).to_lowercase(),
-                        item.position
+                    crate::i18n::tf(
+                        "screen {n}, {name}, {status}, on the {pos} edge",
+                        &[
+                            ("{n}", &screen_number(
+                                items
+                                    .iter()
+                                    .position(|candidate| candidate.handle == item.handle)
+                                    .unwrap_or(0),
+                            ).to_string()),
+                            ("{name}", &device_name(item)),
+                            (
+                                "{status}",
+                                connection_status(item.active, item.connected).to_lowercase().as_str(),
+                            ),
+                            ("{pos}", crate::i18n::position_text(&item.position)),
+                        ],
                     )
                 })
                 .collect();
-            format!("{host} with {}.", devices.join(", "))
+            crate::i18n::tf("{host} with {devices}.", &[
+                ("{host}", &host),
+                ("{devices}", &devices.join(", ")),
+            ])
         };
         if let Some(item) = items
             .iter()
@@ -842,14 +850,17 @@ impl ScreenArrangement {
                     .position(|candidate| candidate.handle == item.handle)
                     .unwrap_or(0),
             );
-            text.push_str(&format!(
-                " Selected: screen {number}, {}.",
-                device_name(item)
+            text.push_str(&crate::i18n::tf(
+                " Selected: screen {n}, {name}.",
+                &[
+                    ("{n}", &number.to_string()),
+                    ("{name}", &device_name(item)),
+                ],
             ));
         }
         if !items.is_empty() {
             text.push(' ');
-            text.push_str(KEYBOARD_HELP);
+            text.push_str(keyboard_help());
         }
         self.obj()
             .update_property(&[gtk::accessible::Property::Description(&text)]);

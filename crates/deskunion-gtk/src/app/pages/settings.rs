@@ -19,7 +19,9 @@ pub(crate) fn parse_listening_port(text: &str) -> Option<u16> {
     }
 }
 
-const PORT_RANGE: &str = "Enter a port between 1 and 65535";
+fn port_range() -> &'static str {
+    crate::i18n::t("Enter a port between 1 and 65535")
+}
 
 /// The role row offers only the two roles; an unconfigured computer
 /// chooses one on the first-run page and does not show the row.
@@ -95,7 +97,7 @@ impl SettingsPage {
     fn copy(sender: &ComponentSender<Self>, text: &str) {
         if let Some(display) = gtk::gdk::Display::default() {
             display.clipboard().set_text(text);
-            let _ = sender.output(PageOutput::Toast("Copied".to_string()));
+            let _ = sender.output(PageOutput::Toast(crate::i18n::t("Copied").to_string()));
         }
     }
 
@@ -150,8 +152,8 @@ impl SimpleComponent for SettingsPage {
 
                     #[name(mode_row)]
                     adw::ComboRow {
-                        set_title: "Role",
-                        set_model: Some(&gtk::StringList::new(&["Server", "Client"])),
+                        set_title: crate::i18n::t("Role"),
+                        set_model: Some(&gtk::StringList::new(&[crate::i18n::t("Server"), crate::i18n::t("Client")])),
                         #[watch]
                         #[block_signal(mode_handler)]
                         set_selected: operation_mode_index(model.mode),
@@ -162,10 +164,10 @@ impl SimpleComponent for SettingsPage {
                 },
 
                 adw::PreferencesGroup {
-                    set_title: "This computer",
+                    set_title: crate::i18n::t("This computer"),
 
                     adw::ActionRow {
-                        set_title: "Hostname",
+                        set_title: crate::i18n::t("Hostname"),
                         set_subtitle: &model.hostname,
                         set_use_markup: false,
                         add_css_class: "property",
@@ -173,15 +175,15 @@ impl SimpleComponent for SettingsPage {
                             set_valign: gtk::Align::Center,
                             set_icon_name: "edit-copy-symbolic",
                             add_css_class: "flat",
-                            set_tooltip_text: Some("Copy hostname"),
-                            update_property: &[gtk::accessible::Property::Label("Copy hostname")],
+                            set_tooltip_text: Some(crate::i18n::t("Copy hostname")),
+                            update_property: &[gtk::accessible::Property::Label(crate::i18n::t("Copy hostname"))],
                             connect_clicked => SettingsMsg::CopyHostname,
                         },
                     },
 
                     #[local_ref]
                     port_row -> adw::EntryRow {
-                        set_title: "Listening port",
+                        set_title: crate::i18n::t("Listening port"),
                         set_input_purpose: gtk::InputPurpose::Digits,
                         set_show_apply_button: true,
                         #[watch]
@@ -195,7 +197,7 @@ impl SimpleComponent for SettingsPage {
                     },
 
                     adw::ActionRow {
-                        set_title: "Certificate fingerprint",
+                        set_title: crate::i18n::t("Certificate fingerprint"),
                         set_use_markup: false,
                         set_subtitle_lines: 0,
                         set_subtitle_selectable: true,
@@ -207,20 +209,20 @@ impl SimpleComponent for SettingsPage {
                             set_valign: gtk::Align::Center,
                             set_icon_name: "edit-copy-symbolic",
                             add_css_class: "flat",
-                            set_tooltip_text: Some("Copy fingerprint"),
-                            update_property: &[gtk::accessible::Property::Label("Copy fingerprint")],
+                            set_tooltip_text: Some(crate::i18n::t("Copy fingerprint")),
+                            update_property: &[gtk::accessible::Property::Label(crate::i18n::t("Copy fingerprint"))],
                             connect_clicked => SettingsMsg::CopyFingerprint,
                         },
                     },
                 },
 
                 adw::PreferencesGroup {
-                    set_title: "Authorized devices",
+                    set_title: crate::i18n::t("Authorized devices"),
                     #[watch]
                     set_visible: model.mode != OperationMode::Client,
                     #[wrap(Some)]
                     set_header_suffix = &gtk::Button {
-                        set_label: "Authorize…",
+                        set_label: crate::i18n::t("Authorize…"),
                         add_css_class: "flat",
                         connect_clicked => SettingsMsg::Authorize,
                     },
@@ -233,10 +235,10 @@ impl SimpleComponent for SettingsPage {
 
                 adw::PreferencesGroup {
                     adw::SwitchRow {
-                        set_title: "Share clipboard text",
+                        set_title: crate::i18n::t("Share clipboard text"),
                         #[watch]
                         set_subtitle: if model.clipboard_restart_required {
-                            "Restart DeskUnion on both computers to apply"
+                            crate::i18n::t("Restart DeskUnion on both computers to apply")
                         } else {
                             ""
                         },
@@ -260,7 +262,7 @@ impl SimpleComponent for SettingsPage {
         let authorized_list = gtk::ListBox::new();
         authorized_list.set_placeholder(Some(
             &adw::ActionRow::builder()
-                .title(copy::NO_AUTHORIZED_DEVICES)
+                .title(copy::no_authorized_devices())
                 .build(),
         ));
         let authorized_rows = FactoryVecDeque::<KeyRowModel>::builder()
@@ -315,9 +317,9 @@ impl SimpleComponent for SettingsPage {
                     let _ = sender.output(PageOutput::Request(FrontendRequest::ChangePort(port)));
                 }
                 None => {
-                    self.port_error = Some(PORT_RANGE.to_string());
+                    self.port_error = Some(port_range().to_string());
                     // a toast is announced and seen without hovering the row
-                    let _ = sender.output(PageOutput::Toast(PORT_RANGE.to_string()));
+                    let _ = sender.output(PageOutput::Toast(port_range().to_string()));
                 }
             },
             SettingsMsg::Authorize => {

@@ -65,10 +65,15 @@ impl SimpleComponent for LogsPage {
                 // the filter names the page, so it replaces the title
                 #[wrap(Some)]
                 set_title_widget = &gtk::DropDown {
-                    set_model: Some(&gtk::StringList::new(&["All events", "Connections", "Audio", "Errors"])),
+                    set_model: Some(&gtk::StringList::new(&[
+                        crate::i18n::t("All events"),
+                        crate::i18n::t("Connections"),
+                        crate::i18n::t("Audio"),
+                        crate::i18n::t("Errors"),
+                    ])),
                     set_factory: Some(&ellipsizing_factory()),
-                    set_tooltip_text: Some("Filter events"),
-                    update_property: &[gtk::accessible::Property::Label("Filter events")],
+                    set_tooltip_text: Some(crate::i18n::t("Filter events")),
+                    update_property: &[gtk::accessible::Property::Label(crate::i18n::t("Filter events"))],
                     connect_selected_notify[sender] => move |dropdown| {
                         let filter = match dropdown.selected() {
                             1 => Some(LogCategory::Connections),
@@ -81,16 +86,16 @@ impl SimpleComponent for LogsPage {
                 },
                 pack_end = &gtk::Button {
                     set_icon_name: "user-trash-symbolic",
-                    set_tooltip_text: Some("Clear"),
-                    update_property: &[gtk::accessible::Property::Label("Clear")],
+                    set_tooltip_text: Some(crate::i18n::t("Clear")),
+                    update_property: &[gtk::accessible::Property::Label(crate::i18n::t("Clear"))],
                     #[watch]
                     set_sensitive: model.log.has_visible(),
                     connect_clicked => LogsMsg::Clear,
                 },
                 pack_end = &gtk::Button {
                     set_icon_name: "edit-copy-symbolic",
-                    set_tooltip_text: Some("Copy"),
-                    update_property: &[gtk::accessible::Property::Label("Copy")],
+                    set_tooltip_text: Some(crate::i18n::t("Copy")),
+                    update_property: &[gtk::accessible::Property::Label(crate::i18n::t("Copy"))],
                     #[watch]
                     set_sensitive: model.log.has_visible(),
                     connect_clicked => LogsMsg::Copy,
@@ -106,7 +111,7 @@ impl SimpleComponent for LogsPage {
 
                 add_overlay = &adw::StatusPage {
                     set_icon_name: Some("view-list-symbolic"),
-                    set_title: "No events",
+                    set_title: crate::i18n::t("No events"),
                     #[watch]
                     set_visible: !model.log.has_visible(),
                 },
@@ -140,7 +145,7 @@ impl SimpleComponent for LogsPage {
             LogsMsg::Copy => {
                 if let Some(display) = gtk::gdk::Display::default() {
                     display.clipboard().set_text(&self.log.copy_visible());
-                    let _ = sender.output(PageOutput::Toast("Copied".to_string()));
+                    let _ = sender.output(PageOutput::Toast(crate::i18n::t("Copied").to_string()));
                 }
             }
             LogsMsg::Clear => self.log.clear(),

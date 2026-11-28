@@ -17,7 +17,7 @@ use crate::app::copy;
 use crate::app::session::{Attention, ClientSummary, Session};
 use crate::factories::{
     ClientRowInit, ClientRowInput, ClientRowModel, ClientRowOutput, IncomingDeviceRowInit,
-    IncomingDeviceRowInput, IncomingDeviceRowModel, NO_HOSTNAME_TITLE, ParkedDeviceRowInit,
+    IncomingDeviceRowInput, IncomingDeviceRowModel, ParkedDeviceRowInit,
     ParkedDeviceRowModel, ParkedDeviceRowOutput,
 };
 use crate::screen_arrangement::{ScreenArrangement, ScreenItem};
@@ -126,9 +126,9 @@ impl ConnectionsPage {
 
     fn size_toggle_label(&self) -> &'static str {
         if self.arrangement_expanded {
-            "Shrink arrangement"
+            crate::i18n::t("Shrink arrangement")
         } else {
-            "Enlarge arrangement"
+            crate::i18n::t("Enlarge arrangement")
         }
     }
 
@@ -145,7 +145,7 @@ impl ConnectionsPage {
     fn attention_title(&self) -> &'static str {
         match self.session.attention() {
             Some(Attention::Capture) => capture_title(),
-            Some(Attention::Emulation) => "Input emulation is disabled",
+            Some(Attention::Emulation) => crate::i18n::t("Input emulation is disabled"),
             None => "",
         }
     }
@@ -153,16 +153,16 @@ impl ConnectionsPage {
     fn attention_button(&self) -> &'static str {
         match self.session.attention() {
             Some(Attention::Capture) => capture_button(),
-            _ => "Re-enable",
+            _ => crate::i18n::t("Re-enable"),
         }
     }
 
     fn retry_title(&self) -> &'static str {
         match self.session.server_retry {
             Some(retry) if retry.awaiting_authorization => {
-                "Waiting for the server to allow this computer"
+                crate::i18n::t("Waiting for the server to allow this computer")
             }
-            Some(_) => "Can't reach the server",
+            Some(_) => crate::i18n::t("Can't reach the server"),
             None => "",
         }
     }
@@ -196,7 +196,7 @@ impl ConnectionsPage {
                 .hostname
                 .clone()
                 .filter(|name| !name.trim().is_empty())
-                .unwrap_or_else(|| NO_HOSTNAME_TITLE.to_string()),
+                .unwrap_or_else(|| crate::factories::no_hostname_title().to_string()),
             shared: state.active,
             connected: state.active_addr.is_some(),
         };
@@ -233,12 +233,12 @@ impl ConnectionsPage {
             return;
         };
         let dialog = adw::AlertDialog::new(
-            Some(copy::SERVER_IDENTITY_CHANGED),
+            Some(copy::server_identity_changed_title()),
             Some(&copy::server_identity_changed(&expected, &got)),
         );
         dialog.set_body_use_markup(true);
-        dialog.add_response("cancel", "_Keep blocked");
-        dialog.add_response("trust", "_Trust new certificate");
+        dialog.add_response("cancel", crate::i18n::t("_Keep blocked"));
+        dialog.add_response("trust", crate::i18n::t("_Trust new certificate"));
         dialog.set_response_appearance("trust", adw::ResponseAppearance::Destructive);
         dialog.set_default_response(Some("cancel"));
         dialog.set_close_response("cancel");
@@ -460,20 +460,20 @@ impl ConnectionsPage {
 fn capture_title() -> &'static str {
     #[cfg(target_os = "macos")]
     if crate::macos_privacy::accessibility_granted() {
-        return "Relaunch DeskUnion to start capturing input";
+        return crate::i18n::t("Relaunch DeskUnion to start capturing input");
     }
-    "Input capture is disabled"
+    crate::i18n::t("Input capture is disabled")
 }
 
 fn capture_button() -> &'static str {
     #[cfg(target_os = "macos")]
     return if crate::macos_privacy::accessibility_granted() {
-        "Relaunch"
+        crate::i18n::t("Relaunch")
     } else {
-        "Grant"
+        crate::i18n::t("Grant")
     };
     #[cfg(not(target_os = "macos"))]
-    "Re-enable"
+    crate::i18n::t("Re-enable")
 }
 
 #[relm4::component(pub)]
@@ -498,7 +498,7 @@ impl SimpleComponent for ConnectionsPage {
                     #[watch]
                     set_visible: model.mode() != OperationMode::Unconfigured,
                     #[watch]
-                    set_label: if model.session.service_running() { "Stop" } else { "Start" },
+                    set_label: if model.session.service_running() { crate::i18n::t("Stop") } else { crate::i18n::t("Start") },
                     #[watch]
                     // an unsaved server form has its own primary action
                     set_class_active: ("suggested-action", !model.session.service_running() && !model.server_form_pending()),
@@ -521,7 +521,7 @@ impl SimpleComponent for ConnectionsPage {
             add_top_bar = &adw::Banner {
                 #[watch]
                 set_title: model.retry_title(),
-                set_button_label: Some("Reconnect"),
+                set_button_label: Some(crate::i18n::t("Reconnect")),
                 #[watch]
                 set_revealed: model.show_retry_banner(),
                 connect_button_clicked => ConnectionsMsg::ReconnectNow,
@@ -536,8 +536,8 @@ impl SimpleComponent for ConnectionsPage {
                     #[watch]
                     set_visible: model.mode() == OperationMode::Unconfigured,
                     set_icon_name: Some("org.luminusos.DeskUnion"),
-                    set_title: "Share a keyboard and mouse",
-                    set_description: Some("Choose what this computer does"),
+                    set_title: crate::i18n::t("Share a keyboard and mouse"),
+                    set_description: Some(crate::i18n::t("Choose what this computer does")),
 
                     #[wrap(Some)]
                     set_child = &gtk::Box {
@@ -546,13 +546,13 @@ impl SimpleComponent for ConnectionsPage {
                         set_halign: gtk::Align::Center,
 
                         gtk::Button {
-                            set_label: "Share this keyboard and mouse",
+                            set_label: crate::i18n::t("Share this keyboard and mouse"),
                             add_css_class: "pill",
                             add_css_class: "suggested-action",
                             connect_clicked => ConnectionsMsg::SetMode(OperationMode::Server),
                         },
                         gtk::Button {
-                            set_label: "Use another computer's keyboard",
+                            set_label: crate::i18n::t("Use another computer's keyboard"),
                             add_css_class: "pill",
                             connect_clicked => ConnectionsMsg::SetMode(OperationMode::Client),
                         },
@@ -579,7 +579,7 @@ impl SimpleComponent for ConnectionsPage {
                             set_spacing: 24,
 
                             adw::PreferencesGroup {
-                                set_title: "Screen arrangement",
+                                set_title: crate::i18n::t("Screen arrangement"),
                                 #[watch]
                                 set_visible: model.mode() == OperationMode::Server,
 
@@ -601,8 +601,8 @@ impl SimpleComponent for ConnectionsPage {
                                     gtk::Button {
                                         add_css_class: "flat",
                                         set_icon_name: "list-add-symbolic",
-                                        set_tooltip_text: Some("Add client"),
-                                        update_property: &[gtk::accessible::Property::Label("Add client")],
+                                        set_tooltip_text: Some(crate::i18n::t("Add client")),
+                                        update_property: &[gtk::accessible::Property::Label(crate::i18n::t("Add client"))],
                                         connect_clicked => ConnectionsMsg::AddClient,
                                     },
                                 },
@@ -620,7 +620,7 @@ impl SimpleComponent for ConnectionsPage {
                                         set_vexpand: false,
                                         set_margin_all: 12,
                                         set_host_label: &model.hostname,
-                                        set_host_caption: "This computer",
+                                        set_host_caption: crate::i18n::t("This computer"),
                                         #[watch]
                                         set_items: model.screen_items(),
                                     },
@@ -639,8 +639,8 @@ impl SimpleComponent for ConnectionsPage {
 
                             #[name(connect_hint)]
                             adw::PreferencesGroup {
-                                set_title: "Connect a client",
-                                set_description: Some("On the other computer, choose Client and enter this address"),
+                                set_title: crate::i18n::t("Connect a client"),
+                                set_description: Some(crate::i18n::t("On the other computer, choose Client and enter this address")),
                                 #[watch]
                                 set_visible: model.show_connect_hint(),
 
@@ -648,7 +648,7 @@ impl SimpleComponent for ConnectionsPage {
                                     set_title: &model.hostname,
                                     set_use_markup: false,
                                     #[watch]
-                                    set_subtitle: &format!("Port {}", model.session.port),
+                                    set_subtitle: &crate::i18n::tf("Port {port}", &[("{port}", &model.session.port.to_string())]),
                                     add_prefix = &gtk::Image {
                                         set_icon_name: Some("computer-symbolic"),
                                     },
@@ -656,7 +656,7 @@ impl SimpleComponent for ConnectionsPage {
                             },
 
                             adw::PreferencesGroup {
-                                set_title: "Waiting for a position",
+                                set_title: crate::i18n::t("Waiting for a position"),
                                 #[watch]
                                 set_visible: model.mode() == OperationMode::Server && !model.parked_device_rows.is_empty(),
                                 #[local_ref]
@@ -673,11 +673,11 @@ impl SimpleComponent for ConnectionsPage {
                                 set_visible: model.mode() == OperationMode::Client,
 
                                 adw::PreferencesGroup {
-                                    set_title: "Server",
+                                    set_title: crate::i18n::t("Server"),
 
                                     #[name(server_host_entry)]
                                     adw::EntryRow {
-                                        set_title: "Hostname or IP address",
+                                        set_title: crate::i18n::t("Hostname or IP address"),
                                         set_enable_undo: true,
                                         #[watch]
                                         set_sensitive: model.pending_test.is_none(),
@@ -689,7 +689,7 @@ impl SimpleComponent for ConnectionsPage {
 
                                     #[name(server_port_spin)]
                                     adw::SpinRow {
-                                        set_title: "Port",
+                                        set_title: crate::i18n::t("Port"),
                                         set_adjustment: Some(&gtk::Adjustment::new(
                                             DEFAULT_PORT as f64,
                                             1.0,
@@ -708,7 +708,7 @@ impl SimpleComponent for ConnectionsPage {
 
                                     #[name(connection_error_row)]
                                     adw::ActionRow {
-                                        set_title: "Connection failed",
+                                        set_title: crate::i18n::t("Connection failed"),
                                         set_use_markup: false,
                                         set_subtitle_lines: 0,
                                         add_css_class: "error",
@@ -723,8 +723,8 @@ impl SimpleComponent for ConnectionsPage {
 
                                     #[name(fingerprint_mismatch_row)]
                                     adw::ActionRow {
-                                        set_title: copy::SERVER_IDENTITY_CHANGED,
-                                        set_subtitle: copy::SERVER_IDENTITY_BLOCKED,
+                                        set_title: copy::server_identity_changed_title(),
+                                        set_subtitle: copy::server_identity_blocked(),
                                         set_subtitle_lines: 0,
                                         add_css_class: "error",
                                         add_prefix = &gtk::Image {
@@ -734,7 +734,7 @@ impl SimpleComponent for ConnectionsPage {
                                         set_visible: model.fingerprint_mismatch.is_some(),
 
                                         add_suffix = &gtk::Button {
-                                            set_label: "Review…",
+                                            set_label: crate::i18n::t("Review…"),
                                             set_valign: gtk::Align::Center,
                                             connect_clicked => ConnectionsMsg::ReviewServerFingerprint,
                                         },
@@ -742,7 +742,7 @@ impl SimpleComponent for ConnectionsPage {
 
                                     #[name(server_fingerprint_row)]
                                     adw::ActionRow {
-                                        set_title: "Server certificate",
+                                        set_title: crate::i18n::t("Server certificate"),
                                         set_use_markup: false,
                                         set_subtitle_lines: 0,
                                         add_css_class: "property",
@@ -781,14 +781,14 @@ impl SimpleComponent for ConnectionsPage {
 
                                         gtk::Label {
                                             #[watch]
-                                            set_label: if model.pending_test.is_some() { "Checking…" } else { "Connect" },
+                                            set_label: if model.pending_test.is_some() { crate::i18n::t("Checking…") } else { crate::i18n::t("Connect") },
                                         },
                                     },
                                 },
                             },
 
                             adw::PreferencesGroup {
-                                set_title: "Controlling this computer",
+                                set_title: crate::i18n::t("Controlling this computer"),
                                 #[watch]
                                 set_visible: model.mode() == OperationMode::Client,
                                 #[local_ref]
@@ -894,7 +894,7 @@ impl SimpleComponent for ConnectionsPage {
                 self.connection_error = None;
                 let hostname = self.server_host_draft.trim().to_string();
                 if hostname.is_empty() {
-                    self.connection_error = Some("Enter the server's address".to_string());
+                    self.connection_error = Some(crate::i18n::t("Enter the server's address").to_string());
                     self.server_host_entry.grab_focus();
                     return;
                 }
@@ -971,7 +971,7 @@ impl SimpleComponent for ConnectionsPage {
                     self.parked_devices_by_addr
                         .retain(|_, i| i.current_index() != current);
                     self.parked_device_rows.guard().remove(current);
-                    Self::toast(&sender, "Device paired");
+                    Self::toast(&sender, crate::i18n::t("Device paired"));
                 }
             }
         }

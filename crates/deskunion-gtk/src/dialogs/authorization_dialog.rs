@@ -42,16 +42,16 @@ impl SimpleComponent for AuthorizationDialogModel {
     view! {
         #[name(root)]
         adw::AlertDialog {
-            set_heading: Some("Allow this device to connect?"),
-            set_body: "Allow it only if this fingerprint matches the one shown on that computer.",
-            add_response: ("cancel", "_Cancel"),
-            add_response: ("authorize", "_Allow"),
+            set_heading: Some(crate::i18n::t("Allow this device to connect?")),
+            set_body: crate::i18n::t("Allow it only if this fingerprint matches the one shown on that computer."),
+            add_response: ("cancel", crate::i18n::t("_Cancel")),
+            add_response: ("authorize", crate::i18n::t("_Allow")),
             set_default_response: Some("cancel"),
             set_close_response: "cancel",
 
             #[wrap(Some)]
             set_extra_child = &adw::PreferencesGroup {
-                set_title: "SHA-256 fingerprint",
+                set_title: crate::i18n::t("SHA-256 fingerprint"),
 
                 add = &adw::ActionRow {
                     #[wrap(Some)]

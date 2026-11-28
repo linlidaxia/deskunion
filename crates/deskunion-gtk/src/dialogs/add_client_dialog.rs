@@ -66,10 +66,10 @@ impl SimpleComponent for AddClientDialogModel {
     view! {
         #[name(root)]
         adw::AlertDialog {
-            set_heading: Some("Add a client"),
-            set_body: "Enter the fingerprint shown in the client's settings.",
-            add_response: ("cancel", "_Cancel"),
-            add_response: ("add", "_Add"),
+            set_heading: Some(crate::i18n::t("Add a client")),
+            set_body: crate::i18n::t("Enter the fingerprint shown in the client's settings."),
+            add_response: ("cancel", crate::i18n::t("_Cancel")),
+            add_response: ("add", crate::i18n::t("_Add")),
             set_response_appearance: ("add", adw::ResponseAppearance::Suggested),
             set_default_response: Some("add"),
             set_close_response: "cancel",
@@ -84,22 +84,27 @@ impl SimpleComponent for AddClientDialogModel {
                 adw::PreferencesGroup {
                     #[name(fingerprint)]
                     add = &adw::EntryRow {
-                        set_title: "Certificate fingerprint",
+                        set_title: crate::i18n::t("Certificate fingerprint"),
                         set_activates_default: true,
                         set_enable_undo: true,
                     },
 
                     #[name(name)]
                     add = &adw::EntryRow {
-                        set_title: "Name (optional)",
+                        set_title: crate::i18n::t("Name (optional)"),
                         set_activates_default: true,
                         set_enable_undo: true,
                     },
 
                     #[name(position)]
                     add = &adw::ComboRow {
-                        set_title: "Screen position",
-                        set_model: Some(&gtk::StringList::new(&["Left", "Right", "Top", "Bottom"])),
+                        set_title: crate::i18n::t("Screen position"),
+                        set_model: Some(&gtk::StringList::new(&[
+                            crate::i18n::t("Left"),
+                            crate::i18n::t("Right"),
+                            crate::i18n::t("Top"),
+                            crate::i18n::t("Bottom"),
+                        ])),
                         // matches the auto-pairing preference
                         set_selected: 1,
                     },
@@ -124,7 +129,7 @@ impl SimpleComponent for AddClientDialogModel {
                     set_margin_end: 6,
                     add_css_class: "dim-label",
                     add_css_class: "caption",
-                    set_label: "32 hex bytes, such as aa:bb:…",
+                    set_label: crate::i18n::t("32 hex bytes, such as aa:bb:…"),
                     set_visible: true,
                 },
             },

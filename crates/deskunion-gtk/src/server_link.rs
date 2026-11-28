@@ -10,11 +10,14 @@ impl ServerRetry {
     /// announcing.
     pub fn short_text(&self) -> String {
         if self.awaiting_authorization {
-            "waiting for authorization".to_string()
+            crate::i18n::t("waiting for authorization").to_string()
         } else if self.in_secs <= 1 {
-            "reconnecting…".to_string()
+            crate::i18n::t("reconnecting…").to_string()
         } else {
-            format!("retrying in {}", delay_text(self.in_secs))
+            crate::i18n::tf(
+                "retrying in {d}",
+                &[("{d}", &delay_text(self.in_secs))],
+            )
         }
     }
 }

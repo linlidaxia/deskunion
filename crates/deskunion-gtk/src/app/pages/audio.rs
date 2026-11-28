@@ -114,7 +114,7 @@ impl SimpleComponent for AudioPage {
             add_top_bar = &adw::HeaderBar {},
 
             add_top_bar = &adw::Banner {
-                set_title: "System audio needs macOS 14.6",
+                set_title: crate::i18n::t("System audio needs macOS 14.6"),
                 #[watch]
                 set_visible: !model.loopback_supported,
                 #[watch]
@@ -124,10 +124,10 @@ impl SimpleComponent for AudioPage {
             #[wrap(Some)]
             set_content = &adw::PreferencesPage {
                 adw::PreferencesGroup {
-                    set_title: "Receiving",
+                    set_title: crate::i18n::t("Receiving"),
 
                     adw::SwitchRow {
-                        set_title: "Play audio from clients",
+                        set_title: crate::i18n::t("Play audio from clients"),
                         #[watch]
                         #[block_signal(receive_handler)]
                         set_active: model.receive,
@@ -137,7 +137,7 @@ impl SimpleComponent for AudioPage {
                     },
 
                     adw::ComboRow {
-                        set_title: "Output device",
+                        set_title: crate::i18n::t("Output device"),
                         #[watch]
                         #[block_signal(playback_handler)]
                         set_model: Some(&audio_device_model(&model.playback_devices, model.playback_device.as_deref())),
@@ -151,10 +151,10 @@ impl SimpleComponent for AudioPage {
                 },
 
                 adw::PreferencesGroup {
-                    set_title: "Sending",
+                    set_title: crate::i18n::t("Sending"),
 
                     adw::SwitchRow {
-                        set_title: "Send this computer's audio",
+                        set_title: crate::i18n::t("Send this computer's audio"),
                         #[watch]
                         #[block_signal(send_handler)]
                         set_active: model.send,
@@ -164,7 +164,7 @@ impl SimpleComponent for AudioPage {
                     },
 
                     adw::ComboRow {
-                        set_title: "Capture source",
+                        set_title: crate::i18n::t("Capture source"),
                         #[watch]
                         #[block_signal(capture_handler)]
                         set_model: Some(&audio_device_model(&model.capture_devices, model.capture_device.as_deref())),
@@ -177,7 +177,7 @@ impl SimpleComponent for AudioPage {
                     },
 
                     adw::ComboRow {
-                        set_title: "Bitrate",
+                        set_title: crate::i18n::t("Bitrate"),
                         set_model: Some(&gtk::StringList::new(&[
                             "64 kbps", "96 kbps", "128 kbps", "192 kbps", "256 kbps",
                         ])),
@@ -190,8 +190,8 @@ impl SimpleComponent for AudioPage {
                     },
 
                     adw::SpinRow {
-                        set_title: "Jitter buffer",
-                        set_subtitle: "Milliseconds",
+                        set_title: crate::i18n::t("Jitter buffer"),
+                        set_subtitle: crate::i18n::t("Milliseconds"),
                         set_adjustment: Some(&gtk::Adjustment::new(80.0, 20.0, 200.0, 10.0, 10.0, 0.0)),
                         #[watch]
                         #[block_signal(buffer_handler)]
@@ -203,7 +203,7 @@ impl SimpleComponent for AudioPage {
                 },
 
                 adw::PreferencesGroup {
-                    set_title: "Active streams",
+                    set_title: crate::i18n::t("Active streams"),
                     #[local_ref]
                     stream_list -> gtk::ListBox {
                         set_selection_mode: gtk::SelectionMode::None,
@@ -222,7 +222,7 @@ impl SimpleComponent for AudioPage {
         let stream_list = gtk::ListBox::new();
         stream_list.set_placeholder(Some(
             &adw::ActionRow::builder()
-                .title(copy::NO_AUDIO_STREAMS)
+                .title(copy::no_audio_streams())
                 .build(),
         ));
         let stream_rows = FactoryVecDeque::<AudioStreamRowModel>::builder()

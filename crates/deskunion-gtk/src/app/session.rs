@@ -184,30 +184,35 @@ impl Session {
 
     /// one status line: the Connections header subtitle and the tray
     pub fn status(&self) -> String {
+        use crate::i18n::t;
         match self.mode {
-            OperationMode::Unconfigured => "Not configured".to_string(),
+            OperationMode::Unconfigured => t("Not configured").to_string(),
             OperationMode::Server if self.capture_active => {
                 let n = self.connected_clients();
-                format!(
-                    "Server · {n} client{} connected",
-                    if n == 1 { "" } else { "s" }
-                )
+                let key = if n == 1 {
+                    "Server · {n} client connected"
+                } else {
+                    "Server · {n} clients connected"
+                };
+                crate::i18n::tf(key, &[("{n}", &n.to_string())])
             }
-            OperationMode::Server => "Server · stopped".to_string(),
+            OperationMode::Server => format!("{} · {}", t("Server"), t("stopped")),
             OperationMode::Client if self.server_connected.is_some() => {
-                "Client · connected".to_string()
+                format!("{} · {}", t("Client"), t("connected"))
             }
             OperationMode::Client if self.emulation_active && self.server_configured => {
                 match self.server_retry {
-                    Some(retry) => format!("Client · {}", retry.short_text()),
-                    None => "Client · connecting…".to_string(),
+                    Some(retry) => format!("{} · {}", t("Client"), retry.short_text()),
+                    None => format!("{} · {}", t("Client"), t("connecting…")),
                 }
             }
-            OperationMode::Client if self.emulation_active => "Client · running".to_string(),
-            OperationMode::Client if self.client_emulation() == ClientEmulation::Restarting => {
-                "Client · restarting input emulation…".to_string()
+            OperationMode::Client if self.emulation_active => {
+                format!("{} · {}", t("Client"), t("running"))
             }
-            OperationMode::Client => "Client · stopped".to_string(),
+            OperationMode::Client if self.client_emulation() == ClientEmulation::Restarting => {
+                format!("{} · {}", t("Client"), t("restarting input emulation…"))
+            }
+            OperationMode::Client => format!("{} · {}", t("Client"), t("stopped")),
         }
     }
 }

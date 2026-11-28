@@ -16,19 +16,22 @@ pub(crate) fn audio_bitrate_index(bitrate: u32) -> u32 {
 /// get a suffix so they read differently from real input devices.
 fn audio_device_label(device: &AudioDeviceInfo) -> String {
     if device.is_monitor {
-        format!("{} (system audio)", device.name)
+        format!("{} ({})", device.name, crate::i18n::t("system audio"))
     } else {
         device.name.clone()
     }
 }
 
 fn audio_device_labels(devices: &[AudioDeviceInfo], configured: Option<&str>) -> Vec<String> {
-    let mut labels = vec!["System default".to_string()];
+    let mut labels = vec![crate::i18n::t("System default").to_string()];
     labels.extend(devices.iter().map(audio_device_label));
     if let Some(id) = configured
         && !devices.iter().any(|device| device.id == id)
     {
-        labels.push(format!("Unavailable device ({id})"));
+        labels.push(crate::i18n::tf(
+            "Unavailable device ({id})",
+            &[("{id}", id)],
+        ));
     }
     labels
 }

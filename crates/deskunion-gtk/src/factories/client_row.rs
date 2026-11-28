@@ -6,8 +6,12 @@ use deskunion_ipc::{ClientConfig, ClientHandle, ClientState, Position};
 
 use crate::ping::{PingLevel, ping_description, ping_label};
 
-pub const NO_HOSTNAME_TITLE: &str = "No hostname";
-const PORT_ERROR: &str = "Enter a port from 1 to 65535";
+pub fn no_hostname_title() -> &'static str {
+    crate::i18n::t("No hostname")
+}
+fn port_error_text() -> &'static str {
+    crate::i18n::t("Enter a port from 1 to 65535")
+}
 
 fn position_from_selected(selected: u32) -> Position {
     match selected {
@@ -25,7 +29,7 @@ fn parse_port(text: &str) -> Option<u16> {
 fn set_port_validity(entry: &adw::EntryRow, invalid: bool) {
     let widget: &gtk::Widget = entry.upcast_ref();
     let (state, description) = if invalid {
-        (gtk::AccessibleInvalidState::True, PORT_ERROR)
+        (gtk::AccessibleInvalidState::True, port_error_text())
     } else {
         (gtk::AccessibleInvalidState::False, "")
     };
@@ -69,7 +73,7 @@ impl ClientDraft {
         self.confirmed_hostname
             .as_deref()
             .filter(|name| !name.trim().is_empty())
-            .unwrap_or(NO_HOSTNAME_TITLE)
+            .unwrap_or_else(no_hostname_title)
     }
 
     fn hostname_dirty(&self) -> bool {
@@ -219,16 +223,16 @@ fn connection_subtitle(
     audio_latency_ms: Option<u32>,
 ) -> String {
     let Some(addr) = addr else {
-        return "Offline".to_string();
+        return crate::i18n::t("Offline").to_string();
     };
     let ip = addr.rsplit_once(':').map(|(ip, _)| ip).unwrap_or(addr);
     let mut parts = vec![ip.to_string()];
     if audio_active && let Some(ms) = audio_latency_ms {
-        parts.push(format!("audio buffer {ms} ms"));
+        parts.push(crate::i18n::tf("audio buffer {ms} ms", &[("{ms}", ms.to_string().as_str())]));
     }
-    parts.push("TLS active".to_string());
+    parts.push(crate::i18n::t("TLS active").to_string());
     if audio_active {
-        parts.push("sending audio".to_string());
+        parts.push(crate::i18n::t("sending audio").to_string());
     }
     parts.join(" · ")
 }
@@ -253,7 +257,7 @@ impl FactoryComponent for ClientRowModel {
                 add_css_class: "screen-number",
                 #[watch]
                 set_label: &(self.index.current_index() + 2).to_string(),
-                update_property: &[gtk::accessible::Property::Label("Screen number")],
+                update_property: &[gtk::accessible::Property::Label(crate::i18n::t("Screen number"))],
             },
 
             add_suffix = &gtk::Label {
@@ -283,7 +287,7 @@ impl FactoryComponent for ClientRowModel {
             },
 
             add_suffix = &gtk::Label {
-                set_label: "Connected",
+                set_label: crate::i18n::t("Connected"),
                 set_valign: gtk::Align::Center,
                 add_css_class: "status-pill",
                 add_css_class: "connected",
@@ -295,14 +299,14 @@ impl FactoryComponent for ClientRowModel {
                 set_icon_name: Some("channel-secure-symbolic"),
                 add_css_class: "dim-label",
                 set_valign: gtk::Align::Center,
-                set_tooltip_text: Some("Connection is encrypted (TLS)"),
-                update_property: &[gtk::accessible::Property::Label("Connection is encrypted")],
+                set_tooltip_text: Some(crate::i18n::t("Connection is encrypted (TLS)")),
+                update_property: &[gtk::accessible::Property::Label(crate::i18n::t("Connection is encrypted"))],
                 #[watch]
                 set_visible: self.connected(),
             },
 
             add_row = &adw::SwitchRow {
-                set_title: "Enabled",
+                set_title: crate::i18n::t("Enabled"),
                 #[watch]
                 #[block_signal(active_handler)]
                 set_active: self.active,
@@ -313,7 +317,7 @@ impl FactoryComponent for ClientRowModel {
 
             #[name(hostname_entry)]
             add_row = &adw::EntryRow {
-                set_title: "Hostname or IP address",
+                set_title: crate::i18n::t("Hostname or IP address"),
                 set_show_apply_button: true,
                 set_text: &self.draft.hostname,
                 connect_changed[sender] => move |row| {
@@ -326,7 +330,7 @@ impl FactoryComponent for ClientRowModel {
 
             #[name(port_entry)]
             add_row = &adw::EntryRow {
-                set_title: "Port",
+                set_title: crate::i18n::t("Port"),
                 set_show_apply_button: true,
                 set_input_purpose: gtk::InputPurpose::Digits,
                 set_text: &self.draft.port,
@@ -340,7 +344,7 @@ impl FactoryComponent for ClientRowModel {
 
             #[name(port_error_row)]
             add_row = &adw::ActionRow {
-                set_title: PORT_ERROR,
+                set_title: port_error_text(),
                 set_activatable: false,
                 add_css_class: "error",
                 add_prefix = &gtk::Image {
@@ -351,7 +355,7 @@ impl FactoryComponent for ClientRowModel {
             },
 
             add_row = &adw::ActionRow {
-                set_title: "Connected from",
+                set_title: crate::i18n::t("Connected from"),
                 set_subtitle_selectable: true,
                 #[watch]
                 set_subtitle: self.ip().unwrap_or_default(),
@@ -360,8 +364,13 @@ impl FactoryComponent for ClientRowModel {
             },
 
             add_row = &adw::ComboRow {
-                set_title: "Position",
-                set_model: Some(&gtk::StringList::new(&["Left", "Right", "Top", "Bottom"])),
+                set_title: crate::i18n::t("Position"),
+                set_model: Some(&gtk::StringList::new(&[
+                    crate::i18n::t("Left"),
+                    crate::i18n::t("Right"),
+                    crate::i18n::t("Top"),
+                    crate::i18n::t("Bottom"),
+                ])),
                 #[watch]
                 #[block_signal(position_handler)]
                 set_selected: self.position as u32,
@@ -374,22 +383,22 @@ impl FactoryComponent for ClientRowModel {
             },
 
             add_row = &adw::ActionRow {
-                set_title: "Delete client",
+                set_title: crate::i18n::t("Delete client"),
 
                 add_suffix = &gtk::Button {
                     set_valign: gtk::Align::Center,
                     set_halign: gtk::Align::Center,
                     set_icon_name: "user-trash-symbolic",
                     add_css_class: "error",
-                    set_tooltip_text: Some("Delete client"),
-                    update_property: &[gtk::accessible::Property::Label("Delete client")],
+                    set_tooltip_text: Some(crate::i18n::t("Delete client")),
+                    update_property: &[gtk::accessible::Property::Label(crate::i18n::t("Delete client"))],
                     connect_clicked[sender, index] => move |button| {
                         let dialog = adw::AlertDialog::new(
-                            Some("Delete this client?"),
-                            Some("The device will need to be paired again."),
+                            Some(crate::i18n::t("Delete this client?")),
+                            Some(crate::i18n::t("The device will need to be paired again.")),
                         );
-                        dialog.add_response("cancel", "_Cancel");
-                        dialog.add_response("delete", "_Delete");
+                        dialog.add_response("cancel", crate::i18n::t("_Cancel"));
+                        dialog.add_response("delete", crate::i18n::t("_Delete"));
                         dialog.set_response_appearance("delete", adw::ResponseAppearance::Destructive);
                         dialog.set_default_response(Some("cancel"));
                         dialog.set_close_response("cancel");
@@ -603,7 +612,7 @@ mod tests {
     #[test]
     fn title_is_plain_text_with_placeholder_fallback() {
         assert_eq!(new_draft(Some("a&b<c>"), 1).title(), "a&b<c>");
-        assert_eq!(new_draft(None, 1).title(), NO_HOSTNAME_TITLE);
-        assert_eq!(new_draft(Some("  "), 1).title(), NO_HOSTNAME_TITLE);
+        assert_eq!(new_draft(None, 1).title(), no_hostname_title());
+        assert_eq!(new_draft(Some("  "), 1).title(), no_hostname_title());
     }
 }

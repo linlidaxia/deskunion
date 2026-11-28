@@ -4,28 +4,40 @@
 
 use std::fmt::Display;
 
-pub(crate) const NO_AUTHORIZED_DEVICES: &str = "No authorized devices";
+pub(crate) fn no_authorized_devices() -> &'static str {
+    crate::i18n::t("No authorized devices")
+}
 
-pub(crate) const NO_INCOMING_DEVICES: &str = "No devices connected";
+pub(crate) fn no_incoming_devices() -> &'static str {
+    crate::i18n::t("No devices connected")
+}
 
-pub(crate) const NO_AUDIO_STREAMS: &str = "No active streams";
+pub(crate) fn no_audio_streams() -> &'static str {
+    crate::i18n::t("No active streams")
+}
 
 pub(crate) fn device_paired(pos: impl Display) -> String {
-    format!("Device paired on the {pos}")
+    crate::i18n::tf("Device paired on the {pos}", &[("{pos}", &pos.to_string())])
 }
 
 pub(crate) fn device_waiting(addr: impl Display) -> String {
-    format!("{addr} is waiting: every screen edge is taken")
+    crate::i18n::tf(
+        "{addr} is waiting: every screen edge is taken",
+        &[("{addr}", &addr.to_string())],
+    )
 }
 
 pub(crate) fn connected_to_server(addr: impl Display) -> String {
-    format!("Connected to server {addr}")
+    crate::i18n::tf("Connected to server {addr}", &[("{addr}", &addr.to_string())])
 }
 
-pub(crate) const SERVER_IDENTITY_CHANGED: &str = "Server certificate changed";
+pub(crate) fn server_identity_changed_title() -> &'static str {
+    crate::i18n::t("Server certificate changed")
+}
 
-pub(crate) const SERVER_IDENTITY_BLOCKED: &str =
-    "DeskUnion does not connect until you trust the new certificate";
+pub(crate) fn server_identity_blocked() -> &'static str {
+    crate::i18n::t("DeskUnion does not connect until you trust the new certificate")
+}
 
 /// Pango markup: a wrapped fingerprint must not gain hyphens, or it no
 /// longer matches what the server shows.
@@ -37,11 +49,12 @@ pub(crate) fn server_identity_changed(expected: &str, got: &str) -> String {
         )
     };
     let (expected, got) = (fingerprint(expected), fingerprint(got));
-    format!(
+    crate::i18n::tf(
         "The server shows a different certificate than the one it showed before. \
          Trust it only if you reinstalled DeskUnion on the server or replaced its \
          certificate; otherwise another computer may be answering in its place.\n\n\
-         Previous SHA-256 fingerprint:\n{expected}\n\nNew SHA-256 fingerprint:\n{got}"
+         Previous SHA-256 fingerprint:\n{expected}\n\nNew SHA-256 fingerprint:\n{got}",
+        &[("{expected}", &expected), ("{got}", &got)],
     )
 }
 
@@ -68,14 +81,18 @@ mod tests {
 
     #[test]
     fn placeholders_and_toasts_use_sentence_case() {
-        for title in [NO_AUTHORIZED_DEVICES, NO_INCOMING_DEVICES, NO_AUDIO_STREAMS] {
+        for title in [
+            no_authorized_devices(),
+            no_incoming_devices(),
+            no_audio_streams(),
+        ] {
             assert_sentence_case(title);
         }
         assert_sentence_case(&device_paired("right"));
         assert_sentence_case(&connected_to_server("192.0.2.1:4242"));
         assert_sentence_case(&device_waiting("192.0.2.1:4242"));
-        assert_sentence_case(SERVER_IDENTITY_CHANGED);
-        assert_sentence_case(SERVER_IDENTITY_BLOCKED);
+        assert_sentence_case(server_identity_changed_title());
+        assert_sentence_case(server_identity_blocked());
     }
 
     /// the user can only judge the change by comparing both fingerprints,

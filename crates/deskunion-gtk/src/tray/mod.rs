@@ -105,7 +105,7 @@ pub fn setup(
 
     #[cfg(unix)]
     if sandboxed() {
-        background::set_status("Sharing keyboard and mouse");
+        background::set_status(crate::i18n::t("Sharing keyboard and mouse"));
     }
 
     glib::spawn_future_local(async move {

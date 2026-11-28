@@ -12,6 +12,14 @@ jobs:
       - name: Check out sources
         uses: actions/checkout@v6
 
+      - name: Restore Homebrew dependencies cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            /usr/local/Cellar
+            /usr/local/opt
+          key: brew-deps-macos-intel-v1
+
       - name: Install system dependencies
         run: |
           brew update
@@ -23,12 +31,32 @@ jobs:
             librsvg \
             opus \
             pkgconf
+          # a restored Cellar may not be linked yet
+          brew link --overwrite --force \
+            create-dmg \
+            gtk4 \
+            imagemagick \
+            libadwaita \
+            librsvg \
+            opus \
+            pkgconf || true
+
+      - name: Restore cargo cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-macos-intel-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            cargo-macos-intel-
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
 
       - name: Install cargo-bundle
-        run: cargo install cargo-bundle --version 0.11.0
+        run: cargo install cargo-bundle --version 0.11.0 || true
 
       - name: Build app bundle
         run: |
@@ -57,19 +85,19 @@ jobs:
           scripts/copy-macos-dylib.sh "$app_bundle/Contents/MacOS/deskunion"
 
           mkdir -p dist
-          rm -f dist/deskunion-0.3.0-macos-x86_64.dmg
+          rm -f dist/deskunion-i18n-macos-x86_64.dmg
           create-dmg \
             --volname "DeskUnion" \
             --window-pos 200 120 \
             --window-size 600 400 \
             --icon-size 100 \
             --app-drop-link 450 185 \
-            dist/deskunion-0.3.0-macos-x86_64.dmg \
+            dist/deskunion-i18n-macos-x86_64.dmg \
             "$app_bundle"
 
       - name: Upload dmg artifact
         uses: actions/upload-artifact@v4
         with:
-          name: macos-x86_64
-          path: dist/deskunion-0.3.0-macos-x86_64.dmg
+          name: macos-x86_64-i18n
+          path: dist/deskunion-i18n-macos-x86_64.dmg
           retention-days: 7

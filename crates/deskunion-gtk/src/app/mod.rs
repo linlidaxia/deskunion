@@ -196,8 +196,8 @@ impl AppModel {
             FrontendEvent::Error(error) => self.show_error(error),
             FrontendEvent::AudioError { addr, message } => {
                 let error = match addr {
-                    Some(addr) => format!("Audio error ({addr}): {message}"),
-                    None => format!("Audio error: {message}"),
+                    Some(addr) => format!("{} ({addr}): {message}", crate::i18n::t("Audio error")),
+                    None => format!("{}: {message}", crate::i18n::t("Audio error")),
                 };
                 self.show_error(&error);
             }
@@ -327,8 +327,8 @@ impl SimpleComponent for AppModel {
                                 #[name(primary_menu)]
                                 pack_end = &gtk::MenuButton {
                                     set_icon_name: "open-menu-symbolic",
-                                    set_tooltip_text: Some("Main menu"),
-                                    update_property: &[gtk::accessible::Property::Label("Main menu")],
+                                    set_tooltip_text: Some(crate::i18n::t("Main menu")),
+                                    update_property: &[gtk::accessible::Property::Label(crate::i18n::t("Main menu"))],
                                     set_primary: true,
                                 },
                             },
@@ -440,9 +440,9 @@ impl SimpleComponent for AppModel {
         model.split_view = widgets.split_view.clone();
 
         let menu = gtk::gio::Menu::new();
-        menu.append(Some("_Keyboard Shortcuts"), Some("app.shortcuts"));
-        menu.append(Some("_About DeskUnion"), Some("app.about"));
-        menu.append(Some("_Quit"), Some("app.quit"));
+        menu.append(Some(crate::i18n::t("_Keyboard Shortcuts")), Some("app.shortcuts"));
+        menu.append(Some(crate::i18n::t("_About DeskUnion")), Some("app.about"));
+        menu.append(Some(crate::i18n::t("_Quit")), Some("app.quit"));
         widgets.primary_menu.set_menu_model(Some(&menu));
 
         for (number, page) in (1..).zip(Page::ALL) {
@@ -489,7 +489,7 @@ impl SimpleComponent for AppModel {
                 if let Some(dialog) = self.add_client_dialog.take() {
                     dialog.widget().force_close();
                 }
-                self.toast("Client paired");
+                self.toast(crate::i18n::t("Client paired"));
             }
             AppMsg::AddClientCancelled => {
                 if let Some(dialog) = self.add_client_dialog.take() {

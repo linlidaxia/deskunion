@@ -41,8 +41,12 @@ impl FactoryComponent for KeyRowModel {
             add_suffix = &gtk::Button {
                 set_valign: gtk::Align::Center,
                 set_halign: gtk::Align::End,
-                set_tooltip_text: Some("Revoke authorization"),
-                update_property: &[gtk::accessible::Property::Label(&format!("Revoke authorization for {}", self.description))],
+                set_tooltip_text: Some(crate::i18n::t("Revoke authorization")),
+                update_property: &[gtk::accessible::Property::Label(&format!(
+                    "{} {}",
+                    crate::i18n::t("Revoke authorization"),
+                    self.description
+                ))],
                 set_icon_name: "edit-delete-symbolic",
                 add_css_class: "flat",
                 add_css_class: "error",
