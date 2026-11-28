@@ -2,6 +2,18 @@ name: Release Windows
 
 on:
   workflow_call:
+    inputs:
+      version:
+        description: "Override the artifact version (used for manual test builds)"
+        required: false
+        type: string
+        default: ""
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Artifact version, e.g. 0.3.0-cursor-fix"
+        required: true
+        type: string
 
 jobs:
   windows:
@@ -20,8 +32,13 @@ jobs:
         run: |
           set -euo pipefail
 
-          TAG="${GITHUB_REF_NAME}"
-          VERSION="${TAG#v}"
+          OVERRIDE="${{ inputs.version }}"
+          if [ -n "$OVERRIDE" ]; then
+            VERSION="$OVERRIDE"
+          else
+            TAG="${GITHUB_REF_NAME}"
+            VERSION="${TAG#v}"
+          fi
           BASE_VERSION="${VERSION%%-*}"
           APP_VERSION="$(
             python -c 'import pathlib, tomllib; data = tomllib.loads(pathlib.Path("crates/deskunion-app/Cargo.toml").read_text()); print(data["package"]["version"])'

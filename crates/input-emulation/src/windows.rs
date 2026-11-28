@@ -27,7 +27,9 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
     INPUT_0, KEYEVENTF_EXTENDEDKEY, MOUSEEVENTF_XDOWN, MOUSEEVENTF_XUP, SendInput,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DestroyWindow, HWND_MESSAGE, WINDOW_EX_STYLE, WINDOW_STYLE, XBUTTON1, XBUTTON2,
+    CURSOR_SHOWING, CURSORINFO, CreateWindowExW, DestroyWindow, GetCursorInfo, HWND_MESSAGE,
+    IDC_ARROW, LoadCursorW, SetCursor, ShowCursor, WINDOW_EX_STYLE, WINDOW_STYLE, XBUTTON1,
+    XBUTTON2,
 };
 use windows::Win32::{
     Foundation::{GlobalFree, HANDLE},
@@ -133,6 +135,7 @@ impl Emulation for WindowsEmulation {
         match event {
             Event::Pointer(pointer_event) => match pointer_event {
                 PointerEvent::Motion { time: _, dx, dy } => {
+                    ensure_cursor_visible();
                     rel_mouse(dx as i32, dy as i32);
                 }
                 PointerEvent::Button {
@@ -394,6 +397,36 @@ fn rel_mouse(dx: i32, dy: i32) {
         dwExtraInfo: 0,
     };
     send_mouse_input(mi);
+}
+
+/// A remote session can inherit a hidden cursor: a fullscreen app may have left
+/// `ShowCursor`'s counter negative, or set the cursor to a null handle.
+/// `SendInput` moves the pointer but never makes it visible, so the desktop
+/// reacts to motion while the user cannot see the arrow. Restore it whenever we
+/// inject movement.
+fn ensure_cursor_visible() {
+    // SAFETY: all arguments are local/owned; GetCursorInfo writes only to our
+    // stack-allocated CURSORINFO with cbSize initialised.
+    unsafe {
+        let mut info = CURSORINFO {
+            cbSize: std::mem::size_of::<CURSORINFO>() as u32,
+            ..Default::default()
+        };
+        if GetCursorInfo(&mut info).is_err() {
+            return;
+        }
+        if info.flags.0 & CURSOR_SHOWING.0 == 0 {
+            // ShowCursor returns the resulting counter. Bring it back to >= 0
+            // so the cursor is globally visible again.
+            while ShowCursor(true) < 0 {}
+        }
+        if info.hCursor.0.is_null() {
+            // Some apps set a NULL cursor; fall back to the standard arrow.
+            if let Ok(arrow) = LoadCursorW(None, IDC_ARROW) {
+                let _ = SetCursor(Some(arrow));
+            }
+        }
+    }
 }
 
 fn mouse_button(button: u32, state: u32) {
