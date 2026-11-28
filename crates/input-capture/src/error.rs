@@ -74,6 +74,13 @@ impl CaptureError {
     fn session_closed(&self) -> bool {
         match self {
             Self::ActivationClosed | Self::EndOfStream => true,
+            // macOS disables the event tap on secure input (password fields),
+            // a TCC change, or an event-monitor toggle. The tap can be
+            // recreated with a fresh session, so treat it like any other
+            // recoverable session loss — otherwise capture stays disabled
+            // forever and the UI keeps showing "stopped" until a restart.
+            #[cfg(target_os = "macos")]
+            Self::EventTapDisabled => true,
             #[cfg(libei)]
             Self::Disconnected(_) => true,
             _ => false,
@@ -194,6 +201,14 @@ mod tests {
         assert!(closed.session_closed());
         let ended: InputCaptureError = CaptureError::EndOfStream.into();
         assert!(ended.session_closed());
+        #[cfg(target_os = "macos")]
+        {
+            // A disabled event tap (secure input / TCC change) must be
+            // recoverable so capture does not get stuck showing "stopped".
+            let tap: InputCaptureError = CaptureError::EventTapDisabled.into();
+            assert!(tap.session_closed());
+            assert!(!tap.cancelled_by_user());
+        }
         #[cfg(libei)]
         {
             let disconnected: InputCaptureError =
