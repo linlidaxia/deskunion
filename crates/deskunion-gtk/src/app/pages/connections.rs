@@ -817,7 +817,7 @@ impl SimpleComponent for ConnectionsPage {
         let incoming_device_list = gtk::ListBox::new();
         incoming_device_list.set_placeholder(Some(
             &adw::ActionRow::builder()
-                .title(copy::NO_INCOMING_DEVICES)
+                .title(copy::no_incoming_devices())
                 .build(),
         ));
         let incoming_device_rows = FactoryVecDeque::<IncomingDeviceRowModel>::builder()

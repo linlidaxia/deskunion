@@ -8,6 +8,14 @@ jobs:
     name: Build macOS DMG (x86_64)
     runs-on: macos-15-intel
     timeout-minutes: 350
+    env:
+      # Homebrew 7+ no longer ships x86_64 bottles. Use the pinned 2025
+      # homebrew-core snapshot below instead of the API/formulae of the day.
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      HOMEBREW_NO_INSTALL_FROM_API: 1
+      HOMEBREW_NO_ANALYTICS: 1
+      HOMEBREW_NO_REQUIRE_TAP_TRUST: 1
+      HOMEBREW_NO_INSTALL_CLEANUP: 1
     steps:
       - name: Check out sources
         uses: actions/checkout@v6
@@ -18,12 +26,41 @@ jobs:
           path: |
             /usr/local/Cellar
             /usr/local/opt
-          key: brew-deps-macos-intel-v1
+          key: brew-deps-macos-intel-v2-271cd5fe
+
+      - name: Pin Homebrew core to the last x86_64-bottle era
+        run: |
+          set -euo pipefail
+          CORE_SHA=271cd5fe34f72c4ddf1a0e5f912b5531f45dcaa9
+          CORE="$(brew --repository homebrew/core)"
+          mkdir -p "$CORE"
+          curl -fsSL "https://codeload.github.com/Homebrew/homebrew-core/tar.gz/$CORE_SHA" \
+            | tar xz --strip-components=1 -C "$CORE"
+          git -C "$CORE" init -q
+          # Brew 7 removed DSL used by the 2025 formulae; keep only the
+          # bottle-relevant parts so they can still be poured.
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          root = Path("/usr/local/Homebrew/Library/Taps/homebrew/homebrew-core")
+          for p in root.rglob("*.rb"):
+              s = p.read_text(errors="ignore")
+              new = re.sub(r"^\s*no_autobump!.*\n", "", s, flags=re.M)
+              new = re.sub(
+                  r":(?:sierra|high_sierra|mojave|catalina|big_sur|monterey|ventura)(?:_or_older|_or_newer)?",
+                  ":sonoma",
+                  new,
+              )
+              if new != s:
+                  p.write_text(new)
+          PY
 
       - name: Install system dependencies
         run: |
-          brew update
-          brew install \
+          set -euo pipefail
+          # Force bottles: a missing bottle must fail fast rather than
+          # compiling llvm/rust/dart-sdk for hours and hitting the job timeout.
+          brew install --force-bottle \
             create-dmg \
             gtk4 \
             imagemagick \

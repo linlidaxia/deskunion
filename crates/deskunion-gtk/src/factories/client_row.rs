@@ -73,7 +73,7 @@ impl ClientDraft {
         self.confirmed_hostname
             .as_deref()
             .filter(|name| !name.trim().is_empty())
-            .unwrap_or_else(no_hostname_title)
+            .unwrap_or(no_hostname_title())
     }
 
     fn hostname_dirty(&self) -> bool {
