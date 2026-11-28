@@ -1,0 +1,75 @@
+name: Build macOS x86_64
+
+on:
+  workflow_dispatch:
+
+jobs:
+  macos-x86_64:
+    name: Build macOS DMG (x86_64)
+    runs-on: macos-15-intel
+    timeout-minutes: 350
+    steps:
+      - name: Check out sources
+        uses: actions/checkout@v6
+
+      - name: Install system dependencies
+        run: |
+          brew update
+          brew install \
+            create-dmg \
+            gtk4 \
+            imagemagick \
+            libadwaita \
+            librsvg \
+            opus \
+            pkgconf
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install cargo-bundle
+        run: cargo install cargo-bundle --version 0.11.0
+
+      - name: Build app bundle
+        run: |
+          set -euo pipefail
+          export PKG_CONFIG_PATH="$(brew --prefix)/lib/pkgconfig:${PKG_CONFIG_PATH:-}"
+
+          scripts/makeicns.sh
+
+          cargo build --release --locked
+          cargo bundle --release --package deskunion-app
+
+          app_bundle="target/release/bundle/osx/Deskunion.app"
+          if [ ! -d "$app_bundle" ]; then
+            echo "cargo-bundle did not produce Deskunion.app." >&2
+            exit 1
+          fi
+
+          # Menu bar app: cargo-bundle cannot merge extra Info.plist keys.
+          plist="$app_bundle/Contents/Info.plist"
+          pb=/usr/libexec/PlistBuddy
+          $pb -c "Add :LSUIElement bool true" "$plist"
+          $pb -c "Add :NSAppSleepDisabled bool true" "$plist"
+          $pb -c "Add :NSInputMonitoringUsageDescription string 'DeskUnion needs Input Monitoring access to capture keyboard and mouse input and forward it to remote machines on your network.'" "$plist"
+          $pb -c "Add :NSAppleEventsUsageDescription string 'DeskUnion uses Apple Events to deliver synthesized keyboard and mouse events to the system.'" "$plist"
+
+          scripts/copy-macos-dylib.sh "$app_bundle/Contents/MacOS/deskunion"
+
+          mkdir -p dist
+          rm -f dist/deskunion-0.3.0-macos-x86_64.dmg
+          create-dmg \
+            --volname "DeskUnion" \
+            --window-pos 200 120 \
+            --window-size 600 400 \
+            --icon-size 100 \
+            --app-drop-link 450 185 \
+            dist/deskunion-0.3.0-macos-x86_64.dmg \
+            "$app_bundle"
+
+      - name: Upload dmg artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-x86_64
+          path: dist/deskunion-0.3.0-macos-x86_64.dmg
+          retention-days: 7

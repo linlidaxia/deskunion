@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>org.luminusos.DeskUnion</id>
+  <name>DeskUnion</name>
+  <summary>Mouse and keyboard sharing via LAN</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <url type="homepage">https://github.com/luminusOS/deskunion</url>
+  <url type="bugtracker">https://github.com/luminusOS/deskunion/issues</url>
+  <developer id="org.luminusos">
+    <name>LuminusOS</name>
+  </developer>
+  <description>
+    <p>Share one mouse and keyboard between computers on the same network.</p>
+    <p>Move the pointer past a screen edge to control the neighbouring computer. Traffic is encrypted with DTLS and devices are paired by certificate fingerprint.</p>
+    <p>Optionally stream a client's audio to the server and share plain-text clipboard contents between computers.</p>
+  </description>
+  <categories>
+    <category>Utility</category>
+    <category>Network</category>
+    <category>RemoteAccess</category>
+  </categories>
+  <keywords>
+    <keyword>KVM</keyword>
+    <keyword>mouse</keyword>
+    <keyword>keyboard</keyword>
+    <keyword>share</keyword>
+    <keyword>LAN</keyword>
+  </keywords>
+  <branding>
+    <color type="primary" scheme_preference="light">#99c1f1</color>
+    <color type="primary" scheme_preference="dark">#1a5fb4</color>
+  </branding>
+  <recommends>
+    <display_length compare="ge">360</display_length>
+  </recommends>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Connections page in light mode</caption>
+      <image type="source">https://raw.githubusercontent.com/luminusOS/deskunion/main/screenshots/ui-server-light.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Connections page in dark mode</caption>
+      <image type="source">https://raw.githubusercontent.com/luminusOS/deskunion/main/screenshots/ui-server-dark.png</image>
+    </screenshot>
+  </screenshots>
+  <launchable type="desktop-id">org.luminusos.DeskUnion.desktop</launchable>
+  <content_rating type="oars-1.1" />
+  <releases>
+    <release version="0.3.0" date="2026-11-17">
+      <description>
+        <p>Rebuilds the window on libadwaita navigation and pages: the sidebar collapses on narrow screens, each view has one suggested action, and the role is chosen on a first-run page and in Settings. Rows of clients that are not connected now say Offline, and Connect shows a spinner while the server is checked. A client pins the server certificate the first time it connects and refuses a different one until you trust it. Recovers capture and emulation sessions that the desktop ended, stops wlroots from dropping emulated input, ignores outputs that were removed, and fixes the tray fallback icon on Linux. Android APKs are now named like the other release assets.</p>
+      </description>
+    </release>
+    <release version="0.2.11" date="2026-11-04">
+      <description>
+        <p>Adds Android APK packaging support via GTK Android Builder (Pixiewood) and Meson, exports JNI main entrypoint, runs background service in-process on Android, and adds Android APK build to CI and release workflows.</p>
+      </description>
+    </release>
+    <release version="0.2.10" date="2026-11-03">
+      <description>
+        <p>Fixes robotized Microsoft Teams call audio by enforcing strict 8-byte stereo frame alignment in WASAPI loopback capture, channel-aligned mixer backlog trimming, immediate slot clearing on call teardown, and stale packet draining during jitter buffer recovery. Aligns the GTK interface with the Adwaita Design Kit and prototype screens, adding in-app banners for capture warnings, reconnecting state, and active audio streaming, bundling symbolic icons, and adding a keyboard shortcuts dialog with quick navigation accelerators.</p>
+      </description>
+    </release>
+    <release version="0.2.9" date="2026-10-23">
+      <description>
+        <p>Captures the voices of Microsoft Teams calls on Windows. Windows hands the Teams desktop app no audio through the capture DeskUnion normally uses, so while Teams is playing DeskUnion now captures the output it plays on and goes back to normal afterwards. Also updates the Windows audio library, which fixes the lookup of an output chosen in the Audio page.</p>
+      </description>
+    </release>
+    <release version="0.2.8" date="2026-10-23">
+      <description>
+        <p>Retries the server connection the way Deskflow does, resolving the server name again on every attempt and showing the time left before the next one. Adds a tray menu with start and stop, connect and disconnect, reconnect now, a list of computers and shorter labels. Shows the round trip time of each connected computer in the connection list, stops capturing the pointer at the edge of computers that are offline, and makes the Windows cursor parking independent of the display scale.</p>
+      </description>
+    </release>
+    <release version="0.2.7" date="2026-10-21">
+      <description>
+        <p>Fixes clipboard text copied on GNOME not reaching Windows, publishes text copied on Windows immediately, and stops old Windows clipboard content from overwriting the peer. Parks the Windows cursor in the center of its display while another computer is controlled and returns it just inside the edge it left through. Also captures the Windows communications output so Teams call voices are heard, aligns the screen arrangement with the new design and ports lan-mouse fixes for libei session restarts and wlroots scrolling and keyboards.</p>
+      </description>
+    </release>
+    <release version="0.2.6" date="2026-10-20">
+      <description>
+        <p>Adds a tray icon on Linux (StatusNotifierItem, with Flatpak Background Apps support) and Windows so the window can be closed while DeskUnion keeps running, validates ports and fingerprints with explicit feedback, keeps unapplied client edits, lets a cancelled authorization be retried, reports audio startup errors in the banner, adds endpoint loopback selection for Windows audio capture and shows the application version in About.</p>
+      </description>
+    </release>
+    <release version="0.2.5" date="2026-10-10">
+      <description>
+        <p>Redesigns the screen arrangement as a compact numbered layout sharing one card with the client list, adds a persistent error banner, remembers the selected audio devices and tidies interface wording.</p>
+      </description>
+    </release>
+    <release version="0.2.4" date="2026-10-10">
+      <description>
+        <p>Closes the listener when the server is stopped so audio and connections end, fixes clipboard writes on Windows, and refreshes the interface: accessible names, confirmed deletion, a persistent error banner, remembered audio devices and clearer client rows.</p>
+      </description>
+    </release>
+    <release version="0.2.3" date="2026-10-09">
+      <description>
+        <p>Keeps remote mouse and keyboard input responsive while audio streams, shows the real connection state in the screen arrangement, and moves clipboard sharing to Settings.</p>
+      </description>
+    </release>
+    <release version="0.2.2" date="2026-10-09">
+      <description>
+        <p>Improves input-capture permission handling, audio test reliability, and cross-platform build support.</p>
+      </description>
+    </release>
+    <release version="0.2.1" date="2026-10-08">
+      <description>
+        <p>Clipboard sharing is now enabled by default and asks permission together with input capture. Clients announce their computer name to the server. The Connections page has a reworked screen arrangement canvas with keyboard support.</p>
+      </description>
+    </release>
+    <release version="0.2.0" date="2026-10-07">
+      <description>
+        <p>Adds opt-in plain-text clipboard sharing for Windows and GNOME Wayland, and Windows process-loopback audio capture that ignores master output mute and volume on supported builds.</p>
+      </description>
+    </release>
+    <release version="0.1.3" date="2026-10-07">
+      <description>
+        <p>Clearer client and server pages, a Connect button that starts sharing, and the Start/Stop button follows the system accent colour.</p>
+      </description>
+    </release>
+    <release version="0.1.2" date="2026-10-07">
+      <description>
+        <p>Ship the version in the Flatpak metadata so software centers detect updates.</p>
+      </description>
+    </release>
+    <release version="0.1.1" date="2026-10-07">
+      <description>
+        <p>Fix the Windows interface freezing when a connection attempt times out, and add a per-user Windows installer option.</p>
+      </description>
+    </release>
+    <release version="0.1.0" date="2026-10-06" />
+  </releases>
+</component>

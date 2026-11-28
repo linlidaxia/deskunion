@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<app
+    xmlns="https://sp1rit.arpa/pixiewood/"
+    xmlns:xi="http://www.w3.org/2001/XInclude"
+>
+	<metainfo>
+		<component
+            xmlns="https://specifications.freedesktop.org/metainfo/1.0"
+            type="desktop"
+        >
+			<id>org.luminusos.DeskUnion</id>
+			<name>DeskUnion</name>
+			<releases>
+				<release version="0.3.0">
+					<description>
+						<p>Rebuilt interface on libadwaita navigation</p>
+					</description>
+				</release>
+			</releases>
+		</component>
+	</metainfo>
+	<style>
+		<theme name="adw" />
+		<icon type="generate">
+			<drawable
+                target="foreground"
+                scale=".5"
+                type="svg"
+                path="src://crates/deskunion-gtk/resources/org.luminusos.DeskUnion.svg"
+            />
+			<color target="background">#FFFFFF</color>
+			<drawable
+                target="monochrome"
+                scale=".5"
+                type="svg"
+                path="src://crates/deskunion-gtk/resources/org.luminusos.DeskUnion-symbolic.svg"
+            />
+		</icon>
+	</style>
+	<dependencies>
+		<glib>
+			<patch>hack</patch>
+		</glib>
+		<libadwaita revision="1.6.0">
+			<patch>no-appstream</patch>
+		</libadwaita>
+	</dependencies>
+	<build target="deskunion">
+		<architectures>
+			<arch>aarch64</arch>
+			<arch>x86_64</arch>
+		</architectures>
+		<configure-options>
+			<option>--cross=build-aux/android/rust.cross</option>
+			<option>--native=build-aux/android/rust.native</option>
+			<option>-Dplatform=android</option>
+			<option>-Dfontconfig:tests=disabled</option>
+			<option>-Dfontconfig:tools=disabled</option>
+			<option>-Dfontconfig:nls=disabled</option>
+			<option>-Dfontconfig:doc=disabled</option>
+		</configure-options>
+	</build>
+</app>

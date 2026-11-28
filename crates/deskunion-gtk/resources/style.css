@@ -1,0 +1,53 @@
+.status-pill {
+    border-radius: 999px;
+    padding: 2px 10px;
+    margin: 6px 0;
+    font-size: 0.8em;
+    font-weight: 600;
+}
+
+/* the plain success colour is below 4.5:1 on the light pill; mixing in
+   the window text colour darkens it on light and lightens it on dark */
+.status-pill.connected {
+    background-color: alpha(@success_color, 0.18);
+    color: mix(@success_color, @window_fg_color, 0.4);
+}
+
+.status-pill.warning {
+    background-color: alpha(@warning_color, 0.18);
+    color: @warning_color;
+}
+
+.status-pill.error {
+    background-color: alpha(@error_color, 0.18);
+    color: @error_color;
+}
+
+.status-pill.info {
+    background-color: alpha(@accent_color, 0.18);
+    color: @accent_color;
+}
+
+.arrangement-card list,
+.arrangement-card list > row {
+  background: transparent;
+}
+
+.arrangement-card list > row:not(:first-child) {
+  border-top: 1px solid alpha(currentColor, 0.1);
+}
+
+.screen-number {
+  min-width: 22px;
+  min-height: 22px;
+  border-radius: 999px;
+  background: @window_fg_color;
+  color: @window_bg_color;
+  font-weight: bold;
+  font-size: 0.85em;
+}
+
+/* a fingerprint is compared character by character */
+row.fingerprint .subtitle {
+  font-family: monospace;
+}
