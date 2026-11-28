@@ -50,6 +50,7 @@ jobs:
           fi
 
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "app_version=${BASE_VERSION}" >> "$GITHUB_OUTPUT"
           echo "windows_name=deskunion-${VERSION}-windows-x86_64.zip" >> "$GITHUB_OUTPUT"
           echo "setup_name=deskunion-${VERSION}-windows-x86_64-setup.exe" >> "$GITHUB_OUTPUT"
 
@@ -137,7 +138,7 @@ jobs:
           inno_script="$(cygpath -w "$(pwd)/build-aux/inno/deskunion.iss")"
 
           MSYS2_ARG_CONV_EXCL='*' iscc \
-            "/DAppVersion=${{ steps.names.outputs.version }}" \
+            "/DAppVersion=${{ steps.names.outputs.app_version }}" \
             "/DSourceDir=${source_dir}" \
             "/DOutputDir=${output_dir}" \
             "/DSetupIconFile=${setup_icon_file}" \
