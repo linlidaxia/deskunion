@@ -464,6 +464,13 @@ impl SimpleComponent for AppModel {
         breakpoint.add_setter(&widgets.split_view, "collapsed", Some(&true.to_value()));
         model.root.add_breakpoint(breakpoint);
 
+        // The daemon is spawned before the frontend and broadcasts its
+        // initial state (capture/emulation status, operation mode, clients)
+        // once at startup. A frontend that connects afterwards misses that
+        // one-shot broadcast and would otherwise show stale "stopped" /
+        // "capture disabled" state until something else changes. Ask the
+        // daemon to re-broadcast everything now that we're listening.
+        model.request(FrontendRequest::Sync);
         model.request(FrontendRequest::EnumerateAudioDevices);
 
         ComponentParts { model, widgets }
