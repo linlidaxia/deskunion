@@ -1,3 +1,27 @@
+use gtk::{IconTheme, gdk::Display, prelude::*};
+
+/// Whether the active icon theme can actually render `name` (as opposed to
+/// falling back to GTK's "image-missing" placeholder).
+fn icon_available(name: &str) -> bool {
+    let Some(display) = Display::default() else {
+        return true;
+    };
+    let theme = IconTheme::for_display(&display);
+    let paintable = theme.lookup_icon(
+        name,
+        &[],
+        16,
+        1,
+        gtk::TextDirection::Ltr,
+        gtk::IconLookupFlags::empty(),
+    );
+    paintable
+        .file()
+        .and_then(|f| f.path())
+        .and_then(|p| p.file_name().map(|n| n.to_string_lossy().into_owned()))
+        .is_some_and(|file| file != "image-missing.png")
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Page {
     Connections,
@@ -9,6 +33,17 @@ pub enum Page {
 impl Page {
     pub const ALL: [Page; 4] = [Page::Connections, Page::Audio, Page::Logs, Page::Settings];
 
+    /// Speaker icon that renders under any theme. `audio-speakers-symbolic`
+    /// is an Adwaita icon absent from GTK's built-in set on macOS; fall back
+    /// to a universally available volume icon there.
+    pub fn audio_speaker_icon() -> &'static str {
+        if icon_available("audio-speakers-symbolic") {
+            "audio-speakers-symbolic"
+        } else {
+            "audio-volume-high-symbolic"
+        }
+    }
+
     pub fn title(self) -> &'static str {
         match self {
             Page::Connections => crate::i18n::t("Connections"),
@@ -19,11 +54,22 @@ impl Page {
     }
 
     pub fn icon(self) -> &'static str {
-        match self {
-            Page::Connections => "video-joined-displays-symbolic",
-            Page::Audio => "audio-speakers-symbolic",
-            Page::Logs => "view-list-symbolic",
-            Page::Settings => "emblem-system-symbolic",
+        // The first name is the Adwaita canonical icon; the fallback is
+        // guaranteed to ship inside GTK's built-in icon resource set, which
+        // is the only icon source on platforms without a system Adwaita theme
+        // (notably macOS). Prefer the canonical name when the active theme
+        // actually resolves it, otherwise use the fallback so the sidebar
+        // never shows a broken "image-missing" glyph.
+        let (canonical, fallback) = match self {
+            Page::Connections => ("video-joined-displays-symbolic", "view-grid-symbolic"),
+            Page::Audio => ("audio-speakers-symbolic", "audio-volume-high-symbolic"),
+            Page::Logs => ("view-list-symbolic", "view-list-symbolic"),
+            Page::Settings => ("emblem-system-symbolic", "emblem-system-symbolic"),
+        };
+        if icon_available(canonical) {
+            canonical
+        } else {
+            fallback
         }
     }
 

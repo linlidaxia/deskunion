@@ -752,9 +752,61 @@ fn request_accessibility_permission() -> bool {
 }
 
 fn request_input_monitoring_permission() -> bool {
-    // Silent check, same reasoning as above.
     // SAFETY: `CGPreflightListenEventAccess` takes no arguments and has no preconditions.
+    if unsafe { CGPreflightListenEventAccess() } {
+        return true;
+    }
+
+    // Preflight can be false even when Accessibility is granted, for a
+    // process whose bundle was never registered in the Input Monitoring
+    // pane. This happens to the daemon subprocess when the app is launched
+    // from Finder/`open`: the GUI inherits its responsible process from
+    // LaunchServices, and the child daemon never triggers the TCC check
+    // that would list the bundle. A shell-launched daemon escapes this
+    // because it borrows the terminal's grant — which is why the same
+    // binary works from a shell but not from Finder.
+    //
+    // Force registration the same way the GUI helper does: request the
+    // grant and attempt a listen-only session tap. The attempt itself is
+    // what makes TCC add us to the pane; the prompt (if any) is owned by
+    // the GUI at startup, so we stay silent here. The grant only becomes
+    // visible on the next process launch, which is the existing
+    // relaunch-after-grant flow.
+    unsafe {
+        let requested = CGRequestListenEventAccess();
+        log::debug!("CGRequestListenEventAccess() = {requested}");
+        // kCGSessionEventTap (1), kCGHeadInsertEventTap (0),
+        // kCGEventTapOptionListenOnly (1), mask kCGEventKeyDown (1 << 10).
+        // A session tap needs only Input Monitoring, not Accessibility, so
+        // a null result cleanly signals that the grant is still missing.
+        let tap = CGEventTapCreate(
+            1,
+            0,
+            1,
+            1 << 10,
+            input_monitoring_probe_tap_callback as *const c_void,
+            std::ptr::null_mut(),
+        );
+        log::debug!("CGEventTapCreate(Input Monitoring probe) -> {tap:?}");
+        if !tap.is_null() {
+            // Created successfully => grant present; tear it down at once so
+            // it never sits in a run loop intercepting events.
+            CFRelease(tap as *const _);
+        }
+    }
+
     unsafe { CGPreflightListenEventAccess() }
+}
+
+extern "C" fn input_monitoring_probe_tap_callback(
+    _proxy: *mut c_void,
+    _ty: u32,
+    event: *mut c_void,
+    _refcon: *mut c_void,
+) -> *mut c_void {
+    // Pass through unchanged. This tap is never added to a run loop, so the
+    // callback never actually fires; it exists only so the tap can be created.
+    event
 }
 
 impl Drop for MacOSInputCapture {
@@ -829,6 +881,21 @@ unsafe extern "C" {
         seconds: CFTimeInterval,
     );
     fn CGPreflightListenEventAccess() -> bool;
+    /// Explicitly ask TCC for the Input Monitoring (listen event) grant.
+    /// Used to register the bundle in the privacy pane when preflight is
+    /// false because a Finder-launched daemon never triggered registration.
+    fn CGRequestListenEventAccess() -> bool;
+    /// CGEventTapCreate is used here only as a TCC registration probe; see
+    /// request_input_monitoring_permission. Parameters are plain integers
+    /// to avoid depending on core-foundation enum reprs across versions.
+    fn CGEventTapCreate(
+        tap: u32,
+        place: u32,
+        options: u32,
+        events_of_interest: u64,
+        callback: *const c_void,
+        user_info: *mut c_void,
+    ) -> *mut c_void;
     /// Re-enable an event tap that was disabled by a
     /// `kCGEventTapDisabledByTimeout` event. The Apple-documented
     /// recovery path: see Quartz Event Services Reference. The `tap`

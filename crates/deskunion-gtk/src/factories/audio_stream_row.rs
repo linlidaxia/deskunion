@@ -52,7 +52,7 @@ impl FactoryComponent for AudioStreamRowModel {
             set_subtitle: &self.subtitle(),
 
             add_prefix = &gtk::Image {
-                set_icon_name: Some("audio-speakers-symbolic"),
+                set_icon_name: Some(crate::app::Page::audio_speaker_icon()),
             },
 
             add_suffix = &gtk::LevelBar {

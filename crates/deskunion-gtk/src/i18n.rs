@@ -63,7 +63,24 @@ fn detect_zh() -> bool {
                 .contains("zh");
         }
     }
+    // Windows GUI apps don't inherit LANG either. Ask the OS for the user's
+    // default UI language; any Chinese locale shares primary language ID
+    // 0x04 (zh-CN 0x0804, zh-TW 0x0404, zh-HK 0x0c04, ...).
+    #[cfg(target_os = "windows")]
+    {
+        // SAFETY: GetUserDefaultUILanguage takes no arguments and has no
+        // preconditions; it returns a LANGID (low word is the primary ID).
+        let lang_id = unsafe { GetUserDefaultUILanguage() };
+        return lang_id & 0x03ff == 0x04;
+    }
     false
+}
+
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+unsafe extern "system" {
+    #[link_name = "GetUserDefaultUILanguage"]
+    fn GetUserDefaultUILanguage() -> u16;
 }
 
 fn find_zh(s: &'static str) -> Option<&'static str> {

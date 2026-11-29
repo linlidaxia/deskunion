@@ -210,7 +210,6 @@ fn open_url(url: &str) {
 /// than once in a process (reactivation, window presentation) and we
 /// must not re-pop the TCC alert on each activation — that looks like a
 /// bug to the user.
-#[allow(dead_code)] // no caller today; keeps the prompt helpers compiled until it is wired in
 pub fn fire_initial_prompts() {
     static FIRED: Once = Once::new();
     FIRED.call_once(fire_initial_prompts_inner);

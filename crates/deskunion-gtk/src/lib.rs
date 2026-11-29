@@ -400,9 +400,14 @@ fn build_ui(app: &Application) {
             glib::Propagation::Stop
         });
         macos_status_item::setup(app, &window);
-        // Permission prompts are initiated by the backend selected for the
-        // current operation mode. Prompting here would ask for capture and
-        // emulation access before the service has synchronized that choice.
+        // Register this bundle with TCC from the GUI process. When the app
+        // is launched from Finder, the daemon subprocess spawned by main()
+        // would otherwise never appear in the Input Monitoring pane and its
+        // CGEventTap creation fails (preflight false) — the same binary works
+        // from a shell only because it borrows the terminal's grant. The GUI
+        // owns the user-visible prompt; once the bundle is listed, the daemon
+        // inherits the grant. Guarded by `Once` so reactivation won't re-prompt.
+        macos_privacy::fire_initial_prompts();
         // Watch the Accessibility grant continuously for the lifetime
         // of the process. On a grant, swap the warning row into its
         // "relaunch required" state (the daemon subprocess already
