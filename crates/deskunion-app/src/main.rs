@@ -19,6 +19,7 @@ use std::{
     future::Future,
     io,
     process::{self, Child},
+    time::Duration,
 };
 use thiserror::Error;
 use tokio::task::LocalSet;
@@ -137,17 +138,33 @@ fn run() -> Result<(), DeskunionError> {
                 let res = deskunion_gtk::run();
                 #[cfg(all(unix, not(target_os = "android")))]
                 {
-                    // on unix we give the service a chance to terminate gracefully
+                    // Give the daemon a bounded chance to stop gracefully on
+                    // SIGINT, then force-kill it. An unbounded `wait()` here
+                    // can wedge the frontend after `Application::quit()` —
+                    // notably on macOS when the daemon is stuck in a capture
+                    // backend — leaving the old instance alive. That made
+                    // the "Relaunch" button appear to do nothing (or spawn a
+                    // duplicate when the relauncher forced a new instance).
                     let pid = service.id() as libc::pid_t;
                     // SAFETY: `kill` only sends a signal; `pid` is our own live child
                     // (not yet waited on), so it cannot name a recycled process.
                     unsafe {
                         libc::kill(pid, libc::SIGINT);
                     }
-                    service.wait()?;
+                    let deadline = std::time::Instant::now() + Duration::from_secs(2);
+                    while std::time::Instant::now() < deadline {
+                        match service.try_wait() {
+                            Ok(Some(_)) => break,
+                            Ok(None) => std::thread::sleep(Duration::from_millis(50)),
+                            Err(_) => break,
+                        }
+                    }
+                    // `kill` on an already-exited child is harmless here.
+                    let _ = service.kill();
+                    let _ = service.wait();
                 }
                 #[cfg(not(target_os = "android"))]
-                service.kill()?;
+                let _ = service.kill();
                 res?;
             }
             #[cfg(not(feature = "gtk"))]

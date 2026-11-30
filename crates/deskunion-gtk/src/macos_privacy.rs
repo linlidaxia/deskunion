@@ -122,11 +122,12 @@ pub fn open_accessibility_settings() {
 /// Spawn a fresh instance of the current `.app` bundle via Launch Services.
 ///
 /// The caller quits the current process right after this returns. Quitting
-/// is not instantaneous: `main()` first signals and waits for the daemon
+/// is not instantaneous: `main()` signals and waits for the daemon
 /// subprocess, and Launch Services will happily *reactivate* the old process
 /// if `open` runs during that window. That made the "Relaunch" button look
-/// like a no-op. Instead, wait until this PID is really gone, then use
-/// `open -n` to force a new instance even if a stale registration remains.
+/// like a no-op. Wait until this PID is really gone, then start the app
+/// normally. Deliberately do NOT use `open -n`: if a stale process somehow
+/// survived, forcing a new instance would give the user two copies.
 pub fn relaunch_bundle() {
     // Resolve the .app bundle path from the current executable: it lives
     // at <bundle>/Contents/MacOS/deskunion, so three parents up is the
@@ -142,14 +143,14 @@ pub fn relaunch_bundle() {
         return;
     };
 
-    // Poll `kill -0` at 100 ms intervals, with a 10 s ceiling so a wedged
-    // process can't leave the user with no app at all. `open -n` guarantees
-    // a fresh process rather than merely foregrounding the old one.
-    // Trailing `&` detaches the waiter so our shell call returns immediately;
-    // it is adopted by launchd once this process exits.
+    // Poll `kill -0` at 100 ms intervals for up to 5 s. If the process is
+    // still alive (e.g. stuck shutting down the daemon), force it and its
+    // children to exit and clear a leftover IPC socket so the new daemon
+    // can bind cleanly. Trailing `&` detaches the waiter so our shell call
+    // returns immediately; it is adopted by launchd once this process exits.
     let pid = std::process::id();
     let cmd = format!(
-        "(i=0; while kill -0 {pid} 2>/dev/null && [ $i -lt 100 ]; do sleep 0.1; i=$((i+1)); done; open -n {bundle:?}) >/dev/null 2>&1 &"
+        "(pid={pid}; bundle={bundle:?}; i=0; while kill -0 $pid 2>/dev/null && [ $i -lt 50 ]; do sleep 0.1; i=$((i+1)); done; if kill -0 $pid 2>/dev/null; then pkill -P $pid 2>/dev/null; kill -9 $pid 2>/dev/null; fi; sleep 0.2; for dp in $(lsof -t \"$HOME/Library/Caches/deskunion-socket.sock\" 2>/dev/null); do kill -9 $dp 2>/dev/null; done; rm -f \"$HOME/Library/Caches/deskunion-socket.sock\"; open $bundle) >/dev/null 2>&1 &"
     );
     let _ = Command::new("sh").arg("-c").arg(cmd).spawn();
 }
