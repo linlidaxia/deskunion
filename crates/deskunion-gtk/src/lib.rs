@@ -20,6 +20,8 @@ use relm4::prelude::*;
 use adw::Application;
 use gtk::{IconTheme, gdk::Display, prelude::*};
 use gtk::{gio, glib, prelude::ApplicationExt};
+#[cfg(target_os = "macos")]
+use gtk::gdk::prelude::ToplevelExt;
 
 use thiserror::Error;
 
@@ -340,8 +342,32 @@ fn setup_menu(app: &adw::Application) {
     app.set_menubar(Some(&menu))
 }
 
+/// Whether an automatic `present()` should be suppressed: the user hid the
+/// window on purpose, or it is currently minimized (the yellow traffic-light
+/// button, which doesn't go through `close_request`). Only explicit user
+/// actions — the menu-bar "Open" item or a Finder double-click — clear the
+/// flag and bring the window back.
+#[cfg(target_os = "macos")]
+fn window_tucked_away(window: &gtk::Window) -> bool {
+    if macos_status_item::is_user_hidden() {
+        return true;
+    }
+    window
+        .surface()
+        .and_then(|s| s.downcast::<gtk::gdk::Toplevel>().ok())
+        .map(|t| t.state().contains(gtk::gdk::ToplevelState::MINIMIZED))
+        .unwrap_or(false)
+}
+
 fn build_ui(app: &Application) {
     if let Some(window) = app.windows().first() {
+        // `activate` fires for many non-user events (e.g. app activation
+        // while the user is switching between apps). Do not yank a window
+        // that the user intentionally hid back into the foreground.
+        #[cfg(target_os = "macos")]
+        if window_tucked_away(window) {
+            return;
+        }
         window.present();
         return;
     }
@@ -396,6 +422,9 @@ fn build_ui(app: &Application) {
     #[cfg(target_os = "macos")]
     {
         window.connect_close_request(|window| {
+            // Remember that the user hid the window on purpose so the
+            // automatic present paths below leave it alone.
+            macos_status_item::mark_user_hidden();
             window.set_visible(false);
             glib::Propagation::Stop
         });
@@ -422,8 +451,13 @@ fn build_ui(app: &Application) {
         let sender_for_privacy = controller.sender().clone();
         macos_privacy::watch_accessibility_state(move |change| match change {
             macos_privacy::AccessibilityChange::Granted => {
+                // The permission grant must update internal state, but must
+                // not steal focus if the user has put the window away.
                 if let Some(window) = window_weak.upgrade() {
-                    window.present();
+                    let w = window.upcast_ref::<gtk::Window>();
+                    if !window_tucked_away(w) {
+                        window.present();
+                    }
                 }
                 let _ = sender_for_privacy.send(app::AppMsg::MacosAccessibilityGranted);
             }
@@ -463,5 +497,9 @@ fn build_ui(app: &Application) {
     #[cfg(target_os = "macos")]
     if env::var_os("DESKUNION_HIDDEN").is_none() {
         window.present();
+    } else {
+        // Launched quietly into the menu bar: treat this as an intentional
+        // hide so later automatic activations don't pop the window up.
+        macos_status_item::mark_user_hidden();
     }
 }

@@ -3,8 +3,29 @@
 use std::{
     cell::RefCell,
     ffi::{CStr, CString, c_char, c_double, c_uint, c_void},
-    sync::OnceLock,
+    sync::{
+        OnceLock,
+        atomic::{AtomicBool, Ordering},
+    },
 };
+
+/// Set to `true` when the user hides the window (close/minimize). Automatic
+/// `present()` calls (app activation, Accessibility state changes, spurious
+/// Apple Events) must respect this and leave the window hidden — otherwise a
+/// menu-bar app keeps popping back to the foreground while the user works in
+/// another app (e.g. Finder). Only an explicit user action clears it.
+static USER_HIDDEN: AtomicBool = AtomicBool::new(false);
+
+/// Mark the window as explicitly hidden by the user. Called from the close
+/// request handler in `lib.rs`.
+pub fn mark_user_hidden() {
+    USER_HIDDEN.store(true, Ordering::SeqCst);
+}
+
+/// True when the user has hidden the window and it should stay out of the way.
+pub fn is_user_hidden() -> bool {
+    USER_HIDDEN.load(Ordering::SeqCst)
+}
 
 use adw::prelude::*;
 use gtk::{gio, glib};
@@ -260,6 +281,10 @@ extern "C" fn handle_reopen_event(_this: Id, _cmd: Sel, _event: Id, _reply: Id) 
 }
 
 fn present_window() {
+    // Called only from explicit user actions (menu-bar "Open Deskunion" and
+    // the Finder double-click reopen event), so this counts as a deliberate
+    // request to bring the window back.
+    USER_HIDDEN.store(false, Ordering::SeqCst);
     STATUS_ITEM.with(|item| {
         let item = item.borrow();
         let Some(item) = item.as_ref() else {
