@@ -119,12 +119,14 @@ pub fn open_accessibility_settings() {
     open_url("x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility");
 }
 
-/// Spawn a fresh instance of the current `.app` bundle via Launch Services
-/// after a 1-second delay, so the new instance starts *after* the current
-/// process has exited — otherwise Launch Services reactivates the existing
-/// process instead of launching a fresh one, and the stale IPC socket
-/// would block the new daemon subprocess. The caller is responsible for
-/// quitting the current process (e.g. `Application::quit()`) after this.
+/// Spawn a fresh instance of the current `.app` bundle via Launch Services.
+///
+/// The caller quits the current process right after this returns. Quitting
+/// is not instantaneous: `main()` first signals and waits for the daemon
+/// subprocess, and Launch Services will happily *reactivate* the old process
+/// if `open` runs during that window. That made the "Relaunch" button look
+/// like a no-op. Instead, wait until this PID is really gone, then use
+/// `open -n` to force a new instance even if a stale registration remains.
 pub fn relaunch_bundle() {
     // Resolve the .app bundle path from the current executable: it lives
     // at <bundle>/Contents/MacOS/deskunion, so three parents up is the
@@ -140,9 +142,15 @@ pub fn relaunch_bundle() {
         return;
     };
 
-    // Trailing `&` backgrounds the sleep+open so our shell call returns
-    // immediately; the spawned shell is adopted by launchd once we exit.
-    let cmd = format!("(sleep 1 && open {bundle:?}) &");
+    // Poll `kill -0` at 100 ms intervals, with a 10 s ceiling so a wedged
+    // process can't leave the user with no app at all. `open -n` guarantees
+    // a fresh process rather than merely foregrounding the old one.
+    // Trailing `&` detaches the waiter so our shell call returns immediately;
+    // it is adopted by launchd once this process exits.
+    let pid = std::process::id();
+    let cmd = format!(
+        "(i=0; while kill -0 {pid} 2>/dev/null && [ $i -lt 100 ]; do sleep 0.1; i=$((i+1)); done; open -n {bundle:?}) >/dev/null 2>&1 &"
+    );
     let _ = Command::new("sh").arg("-c").arg(cmd).spawn();
 }
 
